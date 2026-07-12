@@ -132,20 +132,54 @@ button, input, select, textarea {
   gap: var(--space-3);
 }
 
+/* 워드마크: 음절 타일 2장 + 로마자 뱃지 — 네오 브루탈리즘 로고 */
 .header-logo {
   margin: 0;
-  font-size: 42px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  font-size: 34px;
   font-weight: 900;
   letter-spacing: -1px;
   color: #000000;
-  text-shadow: 3px 3px 0px var(--color-yellow), 6px 6px 0px #000000;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+  background: var(--color-yellow);
+  border: 3px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: 4px 4px 0 0 var(--color-border);
+  transform: rotate(-3deg);
+  transition: transform 0.15s ease;
 }
 
-.logo-emoji {
-  display: inline-block;
+.logo-tile-b {
+  background: var(--color-lime);
+  transform: rotate(2deg);
+}
+
+.header-logo:hover .logo-tile {
+  transform: rotate(0deg);
+}
+
+.logo-roman {
+  align-self: flex-end;
+  margin-left: 4px;
+  margin-bottom: 4px;
+  padding: 3px 12px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ffffff;
+  background: var(--color-border);
+  border-radius: 999px;
+  box-shadow: 3px 3px 0 0 var(--color-yellow);
 }
 
 .model-badge {
