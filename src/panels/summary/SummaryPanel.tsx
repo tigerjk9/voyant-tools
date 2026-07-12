@@ -43,6 +43,33 @@ export function SummaryPanel() {
           <dd>{summary.ttr.toFixed(3)}</dd>
         </div>
       </dl>
+
+      <h3 className="summary-subtitle">분석 대상 문서 상세 목록</h3>
+      <div className="summary-docs-table-wrapper">
+        <table className="summary-docs-table" data-testid="doc-stats-table">
+          <thead>
+            <tr>
+              <th>문서 제목</th>
+              <th>총 단어 수</th>
+              <th>고유 단어 수</th>
+              <th>다양성(TTR)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {summary.perDocument.map((doc) => (
+              <tr key={doc.title}>
+                <td className="doc-title-cell" title={doc.title}>
+                  {doc.title}
+                </td>
+                <td>{doc.totalTokens.toLocaleString()}개</td>
+                <td>{doc.uniqueTerms.toLocaleString()}개</td>
+                <td>{doc.ttr.toFixed(3)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
       <h3 className="summary-subtitle">최다 빈도 단어</h3>
       <ol className="summary-top-terms">
         {summary.topTerms.map((t) => (
@@ -54,27 +81,7 @@ export function SummaryPanel() {
           </li>
         ))}
       </ol>
-      <h3 className="summary-subtitle">문서 구성</h3>
-      <table className="doc-stats-table" data-testid="doc-stats-table">
-        <thead>
-          <tr>
-            <th scope="col">문서 제목</th>
-            <th scope="col">총 단어</th>
-            <th scope="col">고유 단어</th>
-            <th scope="col">TTR</th>
-          </tr>
-        </thead>
-        <tbody>
-          {summary.perDocument.map((d) => (
-            <tr key={d.title}>
-              <td title={d.title}>{d.title}</td>
-              <td className="num">{d.totalTokens.toLocaleString()}</td>
-              <td className="num">{d.uniqueTerms.toLocaleString()}</td>
-              <td className="num">{d.ttr.toFixed(3)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      
       {distinctive.length > 0 ? (
         <>
           <h3 className="summary-subtitle">문서별 특징 단어 (TF-IDF)</h3>
