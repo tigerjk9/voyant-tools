@@ -1,11 +1,14 @@
 // 분석 워커의 메인 스레드 클라이언트 — Comlink 래핑 + 진행률 프록시
+// 토큰은 컬럼나 배치(typed array)로 수신해 메인 스레드 객체·GC 부담을 상수화한다 (AC-3).
 import { wrap, proxy, type Remote } from 'comlink';
 import type {
   AnalysisWorkerApi,
   AnalyzeInputDoc,
+  ColumnarBatch,
   ModelLoadProgress,
 } from './analysis.worker';
-import type { AnalyzedCorpus, AnalyzedDocument, AnalyzedToken } from '../types';
+import type { AnalyzedCorpus, AnalyzedDocument } from '../types';
+import { TokenTable, type TokenColumns } from '../tokenTable';
 
 export type { ModelLoadProgress } from './analysis.worker';
 
@@ -42,29 +45,20 @@ export function createAnalysisClient(): AnalysisClient {
     },
 
     async analyze(docs, onProgress) {
-      // 배치 수신: 워커가 토큰을 나눠 보내므로 여기서 문서별로 조립한다 (불변 결과 생성).
-      // structuredClone은 배치마다 새 문자열을 만들어 대용량에서 GC 스파이크(AC-3)를 유발하므로
-      // form/tag를 인터닝해 클론 문자열이 young 세대에서 죽게 한다. 병합은 마지막에 1회.
-      const batchesPerDoc: AnalyzedToken[][][] = docs.map(() => []);
-      const intern = new Map<string, string>();
-      const canon = (s: string): string => {
-        const hit = intern.get(s);
-        if (hit !== undefined) return hit;
-        intern.set(s, s);
-        return s;
-      };
-      const onBatch = proxy((docIndex: number, tokens: AnalyzedToken[]) => {
-        const compact: AnalyzedToken[] = new Array(tokens.length);
-        for (let i = 0; i < tokens.length; i++) {
-          const t = tokens[i];
-          compact[i] = {
-            form: canon(t.form),
-            tag: canon(t.tag),
-            position: t.position,
-            length: t.length,
-          };
-        }
-        batchesPerDoc[docIndex].push(compact);
+      // 배치 수신: typed array 컬럼을 문서별로 모아두고 완료 시 1회 병합한다.
+      // 어휘·태그 사전은 코퍼스 공유 — 배치의 델타만 이어 붙인다.
+      const partsPerDoc: TokenColumns[][] = docs.map(() => []);
+      const vocab: string[] = [];
+      const tags: string[] = [];
+      const onBatch = proxy((docIndex: number, batch: ColumnarBatch) => {
+        partsPerDoc[docIndex].push({
+          formIds: batch.formIds,
+          tagIds: batch.tagIds,
+          positions: batch.positions,
+          lengths: batch.lengths,
+        });
+        vocab.push(...batch.newVocab);
+        tags.push(...batch.newTags);
       });
       try {
         const result = await remote.analyze(
@@ -76,7 +70,7 @@ export function createAnalysisClient(): AnalysisClient {
           id: meta.id,
           title: meta.title,
           text: docs[i].text,
-          tokens: ([] as AnalyzedToken[]).concat(...batchesPerDoc[i]),
+          tokens: TokenTable.concatColumns(partsPerDoc[i], vocab, tags),
         }));
         return { documents, modelVersion: result.modelVersion };
       } catch (error) {

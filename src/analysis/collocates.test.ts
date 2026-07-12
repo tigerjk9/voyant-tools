@@ -1,6 +1,7 @@
 import { collocatesForTerm } from './collocates';
 import { compareDocuments } from './compare';
 import { toAnalyzedToken } from './tokenize';
+import { TokenTable } from './tokenTable';
 import type { AnalyzedCorpus, TokenFilterOptions } from './types';
 
 const NO_FILTER: TokenFilterOptions = { mode: 'content', stopwords: new Set() };
@@ -12,7 +13,7 @@ function doc(id: string, words: string[]): AnalyzedCorpus['documents'][number] {
     pos += w.length + 1;
     return toAnalyzedToken(t);
   });
-  return { id, title: id, text: words.join(' '), tokens };
+  return { id, title: id, text: words.join(' '), tokens: TokenTable.fromTokens(tokens) };
 }
 
 describe('collocatesForTerm (4-3)', () => {

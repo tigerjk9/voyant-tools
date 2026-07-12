@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { DashboardLayout } from '../app/DashboardLayout';
 import { useCorpusStore } from '../corpus/useCorpusStore';
 import { toAnalyzedToken } from '../analysis/tokenize';
+import { TokenTable } from '../analysis/tokenTable';
 import type { AnalyzedCorpus } from '../analysis/types';
 
 const TEXT = '학교가 좋다 학교를 간다';
@@ -19,7 +20,9 @@ const TOKENS = [
 ].map(toAnalyzedToken);
 
 const corpus: AnalyzedCorpus = {
-  documents: [{ id: 'd1', title: '테스트 문서', text: TEXT, tokens: TOKENS }],
+  documents: [
+    { id: 'd1', title: '테스트 문서', text: TEXT, tokens: TokenTable.fromTokens(TOKENS) },
+  ],
   modelVersion: 'test',
 };
 

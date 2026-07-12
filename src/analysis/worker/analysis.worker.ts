@@ -4,11 +4,18 @@ import { expose } from 'comlink';
 import { KiwiBuilder, Match, type Kiwi } from 'kiwi-nlp';
 import wasmUrl from 'kiwi-nlp/dist/kiwi-wasm.wasm?url';
 import {
+  baseTag,
   buildCodePointToUtf16Map,
-  toAnalyzedToken,
+  displayForm,
   type RawKiwiToken,
 } from '../tokenize';
-import type { AnalyzedToken } from '../types';
+import type { TokenColumns } from '../tokenTable';
+
+/** 배치 전송 단위: 컬럼 + 이 배치에서 새로 등장한 어휘/태그 델타 */
+export interface ColumnarBatch extends TokenColumns {
+  newVocab: string[];
+  newTags: string[];
+}
 
 /** 모델 구성 — kiwi-nlp@0.21.0 wasm과 마이너 버전 일치 필수 (docs/spike-kiwi.md §1) */
 const MODEL_VERSION = 'v0.21.0';
@@ -154,12 +161,13 @@ const api = {
   },
 
   /**
-   * 문서들을 분석한다. 토큰은 onBatch(docIndex, tokens)로 배치 전송하고,
-   * 반환값은 문서 메타데이터만 담는다 (대량 결과의 단일 postMessage 방지).
+   * 문서들을 분석한다. 토큰은 컬럼나 배치(typed array + 신규 어휘 델타)로 전송하고,
+   * 반환값은 문서 메타데이터만 담는다. 객체 배열 전송이 유발하던 메인 스레드 GC 스파이크를
+   * 제거하는 구조 (AC-3, src/analysis/tokenTable.ts).
    */
   async analyze(
     docs: AnalyzeInputDoc[],
-    onBatch: (docIndex: number, tokens: AnalyzedToken[]) => void,
+    onBatch: (docIndex: number, batch: ColumnarBatch) => void,
     onProgress?: (ratio: number) => void,
   ): Promise<{ documents: AnalyzeDocMeta[]; modelVersion: string }> {
     if (!kiwi) {
@@ -169,36 +177,77 @@ const api = {
     let processedChars = 0;
     const metas: AnalyzeDocMeta[] = [];
 
+    // 어휘·태그 사전은 코퍼스 단위로 공유 — 배치에는 새로 등장한 항목만 델타로 실어 보낸다
+    const vocabMap = new Map<string, number>();
+    const tagMap = new Map<string, number>();
+    const pendingVocab: string[] = [];
+    const pendingTags: string[] = [];
+
+    const internForm = (form: string): number => {
+      let id = vocabMap.get(form);
+      if (id === undefined) {
+        id = vocabMap.size;
+        vocabMap.set(form, id);
+        pendingVocab.push(form);
+      }
+      return id;
+    };
+    const internTag = (tag: string): number => {
+      let id = tagMap.get(tag);
+      if (id === undefined) {
+        id = tagMap.size;
+        tagMap.set(tag, id);
+        pendingTags.push(tag);
+      }
+      return id;
+    };
+
     for (let docIndex = 0; docIndex < docs.length; docIndex++) {
       const doc = docs[docIndex];
       let tokenCount = 0;
-      let batch: AnalyzedToken[] = [];
+      let fill = 0;
+      const cols = {
+        formIds: new Uint32Array(BATCH_TOKENS),
+        tagIds: new Uint16Array(BATCH_TOKENS),
+        positions: new Uint32Array(BATCH_TOKENS),
+        lengths: new Uint16Array(BATCH_TOKENS),
+      };
+
+      const flush = () => {
+        if (fill === 0) return;
+        onBatch(docIndex, {
+          formIds: cols.formIds.slice(0, fill),
+          tagIds: cols.tagIds.slice(0, fill),
+          positions: cols.positions.slice(0, fill),
+          lengths: cols.lengths.slice(0, fill),
+          newVocab: pendingVocab.splice(0),
+          newTags: pendingTags.splice(0),
+        });
+        fill = 0;
+      };
 
       for (const chunk of splitIntoChunks(doc.text)) {
         const raw = kiwi.tokenize(chunk.text, ANALYZE_MATCH) as RawKiwiToken[];
         // 코드포인트 → UTF-16 변환 가드 (비BMP 문자 포함 시에만 테이블 생성)
         const cpMap = buildCodePointToUtf16Map(chunk.text);
         for (const t of raw) {
-          const analyzed = toAnalyzedToken(t);
+          const tag = baseTag(t.tag);
           const startUtf16 = cpMap ? cpMap[t.position] : t.position;
           const endUtf16 = cpMap ? cpMap[t.position + t.length] : t.position + t.length;
-          batch.push({
-            ...analyzed,
-            position: chunk.start + startUtf16,
-            length: endUtf16 - startUtf16,
-          });
+          cols.formIds[fill] = internForm(displayForm(t.str, tag));
+          cols.tagIds[fill] = internTag(tag);
+          cols.positions[fill] = chunk.start + startUtf16;
+          cols.lengths[fill] = endUtf16 - startUtf16;
+          fill += 1;
           tokenCount += 1;
-          if (batch.length >= BATCH_TOKENS) {
-            onBatch(docIndex, batch);
-            batch = [];
+          if (fill >= BATCH_TOKENS) {
+            flush();
           }
         }
         processedChars += chunk.text.length;
         onProgress?.(Math.min(processedChars / totalChars, 1));
       }
-      if (batch.length > 0) {
-        onBatch(docIndex, batch);
-      }
+      flush();
       metas.push({ id: doc.id, title: doc.title, tokenCount });
     }
     return { documents: metas, modelVersion };

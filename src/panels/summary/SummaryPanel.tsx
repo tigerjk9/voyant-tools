@@ -2,7 +2,7 @@
 import { useMemo } from 'react';
 import { Panel } from '../../shared/Panel';
 import { useCorpusStore } from '../../corpus/useCorpusStore';
-import { corpusSummary } from '../../analysis/stats';
+import { corpusSummary, distinctiveTermsPerDocument } from '../../analysis/stats';
 
 export function SummaryPanel() {
   const corpus = useCorpusStore((s) => s.corpus);
@@ -13,6 +13,12 @@ export function SummaryPanel() {
   const summary = useMemo(() => {
     if (!corpus) return null;
     return corpusSummary(corpus, { mode: filterMode, stopwords });
+  }, [corpus, filterMode, stopwords]);
+
+  // Voyant Summary의 "distinctive words" 대응 — 문서 2개 이상일 때만
+  const distinctive = useMemo(() => {
+    if (!corpus) return [];
+    return distinctiveTermsPerDocument(corpus, { mode: filterMode, stopwords });
   }, [corpus, filterMode, stopwords]);
 
   if (!summary) return null;
@@ -48,6 +54,30 @@ export function SummaryPanel() {
           </li>
         ))}
       </ol>
+      {distinctive.length > 0 ? (
+        <>
+          <h3 className="summary-subtitle">문서별 특징 단어 (TF-IDF)</h3>
+          <ul className="summary-distinctive">
+            {distinctive.map((d) => (
+              <li key={d.title}>
+                <span className="distinctive-doc">{d.title}:</span>{' '}
+                {d.terms.map((t, i) => (
+                  <span key={t.term}>
+                    {i > 0 ? ', ' : ''}
+                    <button
+                      type="button"
+                      className="term-link"
+                      onClick={() => selectTerm(t.term)}
+                    >
+                      {t.term}
+                    </button>
+                  </span>
+                ))}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
       <p className="summary-note">
         형태소 분석에는 오류가 있을 수 있습니다(신조어·고유명사 등). 결과는 참고용으로 활용해
         주세요.

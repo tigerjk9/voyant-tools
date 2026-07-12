@@ -1,4 +1,5 @@
 // 분석 도메인 공용 타입 — UI 무관, 불변 객체 전제
+import type { TokenTable } from './tokenTable';
 
 /** 형태소 분석을 거친 개별 토큰. position/length는 원문 UTF-16 인덱스 기준. */
 export interface AnalyzedToken {
@@ -12,12 +13,12 @@ export interface AnalyzedToken {
   readonly length: number;
 }
 
-/** 문서 1건의 분석 결과 */
+/** 문서 1건의 분석 결과 — 토큰은 컬럼나 테이블로 보관 (GC 스파이크 방지, tokenTable.ts) */
 export interface AnalyzedDocument {
   readonly id: string;
   readonly title: string;
   readonly text: string;
-  readonly tokens: readonly AnalyzedToken[];
+  readonly tokens: TokenTable;
 }
 
 /** 코퍼스 전체 분석 결과 */

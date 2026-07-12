@@ -59,14 +59,18 @@ export function matchesPosFilter(tag: string, mode: TokenFilterOptions['mode']):
   }
 }
 
-/** 품사 필터 + 불용어를 적용해 집계 대상 토큰만 남긴다. */
+/** 품사 필터 + 불용어를 적용해 집계 대상 토큰만 남긴다. (TokenTable·배열 모두 수용) */
 export function filterTokens(
-  tokens: readonly AnalyzedToken[],
+  tokens: Iterable<AnalyzedToken>,
   options: TokenFilterOptions,
 ): AnalyzedToken[] {
-  return tokens.filter(
-    (t) => matchesPosFilter(t.tag, options.mode) && !options.stopwords.has(t.form),
-  );
+  const out: AnalyzedToken[] = [];
+  for (const t of tokens) {
+    if (matchesPosFilter(t.tag, options.mode) && !options.stopwords.has(t.form)) {
+      out.push(t);
+    }
+  }
+  return out;
 }
 
 /**

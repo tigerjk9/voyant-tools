@@ -2,11 +2,14 @@ import { act } from '@testing-library/react';
 import { injectAnalysisClientForTest, useCorpusStore } from './useCorpusStore';
 import type { AnalysisClient } from '../analysis/worker/workerClient';
 import { toAnalyzedToken } from '../analysis/tokenize';
+import { TokenTable } from '../analysis/tokenTable';
 
-const FAKE_TOKENS = [
-  { str: '학교', tag: 'NNG', position: 0, length: 2 },
-  { str: '가', tag: 'JKS', position: 2, length: 1 },
-].map(toAnalyzedToken);
+const FAKE_TOKENS = TokenTable.fromTokens(
+  [
+    { str: '학교', tag: 'NNG', position: 0, length: 2 },
+    { str: '가', tag: 'JKS', position: 2, length: 1 },
+  ].map(toAnalyzedToken),
+);
 
 function makeFakeClient(overrides: Partial<AnalysisClient> = {}): AnalysisClient {
   return {

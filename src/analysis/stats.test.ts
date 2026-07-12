@@ -1,11 +1,13 @@
 import {
   corpusSummary,
+  distinctiveTermsPerDocument,
   multiDocumentTrend,
   singleDocumentTrend,
   termFrequencies,
   trendForTerm,
 } from './stats';
 import { toAnalyzedToken } from './tokenize';
+import { TokenTable } from './tokenTable';
 import type { AnalyzedCorpus, AnalyzedDocument, TokenFilterOptions } from './types';
 
 const NO_FILTER: TokenFilterOptions = { mode: 'content', stopwords: new Set() };
@@ -22,7 +24,7 @@ const 학교_TOKENS = [
 ].map(toAnalyzedToken);
 
 function makeDoc(text: string, tokens: typeof 학교_TOKENS, title = '문서'): AnalyzedDocument {
-  return { id: title, title, text, tokens };
+  return { id: title, title, text, tokens: TokenTable.fromTokens(tokens) };
 }
 
 function makeCorpus(...docs: AnalyzedDocument[]): AnalyzedCorpus {
@@ -115,6 +117,35 @@ describe('multiDocumentTrend (2.4 다중 문서 모드)', () => {
       { label: '갑', count: 3, total: 3 },
       { label: '을', count: 1, total: 2 },
     ]);
+  });
+});
+
+describe('distinctiveTermsPerDocument (TF-IDF 특징 단어 — Voyant Summary 대응)', () => {
+  it('다른 문서에 없는 단어를 특징 단어로 뽑는다', () => {
+    const doc1Tokens = [
+      { str: '학교', tag: 'NNG', position: 0, length: 2 },
+      { str: '운동장', tag: 'NNG', position: 3, length: 3 },
+      { str: '운동장', tag: 'NNG', position: 7, length: 3 },
+    ].map(toAnalyzedToken);
+    const doc2Tokens = [
+      { str: '학교', tag: 'NNG', position: 0, length: 2 },
+      { str: '바다', tag: 'NNG', position: 3, length: 2 },
+    ].map(toAnalyzedToken);
+    const corpus = makeCorpus(
+      makeDoc('학교 운동장 운동장', doc1Tokens, '갑'),
+      makeDoc('학교 바다', doc2Tokens, '을'),
+    );
+    const result = distinctiveTermsPerDocument(corpus, NO_FILTER, 3);
+    expect(result).toHaveLength(2);
+    // 두 문서 모두에 나오는 '학교'(idf=0)는 특징 단어가 아니다
+    expect(result[0].terms.map((t) => t.term)).toEqual(['운동장']);
+    expect(result[1].terms.map((t) => t.term)).toEqual(['바다']);
+    expect(result[0].terms[0].score).toBeGreaterThan(result[1].terms[0].score); // tf 2 > 1
+  });
+
+  it('단일 문서 코퍼스에서는 빈 배열 (idf 무의미)', () => {
+    const corpus = makeCorpus(makeDoc(학교_TEXT, 학교_TOKENS));
+    expect(distinctiveTermsPerDocument(corpus, NO_FILTER)).toEqual([]);
   });
 });
 

@@ -1,6 +1,7 @@
 // 전역 상태: 코퍼스 + 패널 연동 선택 상태 (단일 zustand 스토어, 불변 갱신)
 import { create } from 'zustand';
-import type { AnalyzedCorpus, PosFilterMode } from '../analysis/types';
+import type { AnalyzedCorpus, AnalyzedToken, PosFilterMode } from '../analysis/types';
+import { TokenTable } from '../analysis/tokenTable';
 import {
   createAnalysisClient,
   isWorkerSupported,
@@ -173,7 +174,20 @@ export const useCorpusStore = create<CorpusState>((set, get) => ({
     try {
       const res = await fetch('/demo/demo-analysis.json');
       if (!res.ok) return; // 데모가 없어도 치명적이지 않다
-      const corpus = (await res.json()) as AnalyzedCorpus;
+      // 사전 계산 JSON은 토큰을 객체 배열로 저장 — 런타임 컬럼나 테이블로 변환
+      const raw = (await res.json()) as {
+        documents: { id: string; title: string; text: string; tokens: AnalyzedToken[] }[];
+        modelVersion: string;
+      };
+      const corpus: AnalyzedCorpus = {
+        documents: raw.documents.map((d) => ({
+          id: d.id,
+          title: d.title,
+          text: d.text,
+          tokens: TokenTable.fromTokens(d.tokens),
+        })),
+        modelVersion: raw.modelVersion,
+      };
       // 사용자 분석이 먼저 끝났으면 데모로 덮어쓰지 않는다
       if (!get().corpus) {
         set({ corpus, corpusSource: 'demo', status: 'ready' });

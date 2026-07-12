@@ -7,7 +7,8 @@ const PARA =
   '점순이는 동백꽃 그늘에 앉아 책을 읽고 있었고 바람은 시원하게 불어왔다. ';
 
 test('30만 어절 분석 완주 — 크래시 없음, Long Task 100ms 이하', async ({ page }) => {
-  test.setTimeout(300_000);
+  // 완주 타임아웃은 크래시 가드일 뿐 성능 게이트가 아니다 — 저사양/부하 기기 여유 포함
+  test.setTimeout(600_000);
   await page.goto('/');
   await expect(page.getByTestId('model-ready')).toBeVisible({ timeout: 120_000 });
 
@@ -44,7 +45,7 @@ test('30만 어절 분석 완주 — 크래시 없음, Long Task 100ms 이하', 
   await expect(page.getByRole('button', { name: /분석 중/ })).toBeVisible({ timeout: 10_000 });
 
   // 완주 (AC-3: 크래시 없음)
-  await expect(page.getByText(/예시 분석 결과/)).toBeHidden({ timeout: 240_000 });
+  await expect(page.getByText(/예시 분석 결과/)).toBeHidden({ timeout: 480_000 });
   await expect(page.getByTestId('dashboard')).toBeVisible();
   // 분석 종료 시각: 앱이 찍는 performance.mark (경계 추정 불필요)
   const analysisEnd = await page.evaluate(() => {
@@ -74,11 +75,10 @@ test('30만 어절 분석 완주 — 크래시 없음, Long Task 100ms 이하', 
     `구간 외(입력 주입/최초 렌더): ${outside.length}개 — ` +
       outside.map((t) => `${t.duration.toFixed(0)}ms`).join(', '),
   );
-  // ⚠ AC-3 원래 한도는 100ms이나 현재 미충족: 토큰 67만 개를 객체 배열로 유지하는 구조에서
-  // V8 major GC가 분석 후반 100~850ms 멈춤을 만든다 (docs/spike-kiwi.md §5).
-  // 근본 해결은 컬럼나(typed array) 토큰 저장 전환 — 후속 작업. 아래 1000ms는 회귀 가드다.
+  // AC-3: 컬럼나(typed array) 토큰 저장 전환으로 객체 배열 GC 스파이크를 제거 —
+  // 원래 기준 100ms 게이트 (docs/spike-kiwi.md §5)
   expect(
     worstDuring,
-    `분석 중 단일 Long Task ${worstDuring.toFixed(0)}ms (회귀 가드 1000ms — AC-3 100ms는 미충족, 후속 작업)`,
-  ).toBeLessThanOrEqual(1_000);
+    `분석 중 단일 Long Task ${worstDuring.toFixed(0)}ms (AC-3 한도 100ms)`,
+  ).toBeLessThanOrEqual(100);
 });

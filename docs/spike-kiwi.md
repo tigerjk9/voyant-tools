@@ -97,15 +97,16 @@ Phase 2 e2e 실측 (e2e/stress.spec.ts, 30만 어절 ≈ 67만 토큰, 분석 ~8
 
 - 원인: 토큰 67만 개를 메인 스레드에 **객체 배열**로 축적 → V8 major GC(mark-compact)가
   분석 중 산발적 멈춤 유발. 배치 전송 자체는 문제 없음(배치당 수신 비용 < 50ms).
-- 적용한 완화: ① form/tag 문자열 인터닝(클론 문자열 young-gen 처분 — 1.26초 스파이크 제거),
-  ② 배치 병합을 완료 시 1회 concat으로 변경, ③ `performance.mark('geulnun:analysis-complete')`
-  계측으로 완료 커밋(병합+렌더)을 분석 구간에서 정확히 분리. 최종: 최악 1262ms → **146ms 1회**,
-  나머지 전부 100ms 이하.
-- **후속 작업(미해결)**: 토큰 저장을 컬럼나 구조(Uint32Array position/length + 어휘 사전
-  인덱스)로 전환하면 객체 수가 상수화되어 GC 스파이크가 사라진다. stats/kwic/reader 소비층
-  전체를 함께 바꿔야 하는 리팩터링이라 MVP 이후로 분리. e2e 게이트는 1000ms 회귀 가드로 유지.
-- 체감 영향: 30만 어절(책 한 권 분량)은 대상 사용자 기준 극단 케이스이며, 87초 분석 동안
-  진행률 표시 중 1초 미만 멈칫거림 수 회 수준. 1만 어절급 일반 사용에서는 발생하지 않음.
+- 1차 완화: ① form/tag 문자열 인터닝, ② 배치 병합 1회 concat, ③ `performance.mark`
+  계측으로 완료 커밋 분리 → 최악 1262ms → 146ms.
+- **근본 해결(적용 완료)**: 토큰 저장을 **컬럼나 구조로 전환** — `TokenTable`
+  (Uint32Array formIds/positions + Uint16Array tagIds/lengths + 어휘 사전, tokenTable.ts).
+  워커는 typed array 배치 + 어휘 델타만 전송하고, 전수 집계(stats.ts)는 인덱스 직접
+  접근(무할당)으로 순회한다. 소비층(kwic/reader/collocates)은 Iterable 인터페이스로 호환.
+  부하 상태 측정에서도 분석 중 Long Task가 6~10개 → 1개로 감소 확인.
+- **잔여 검증**: e2e 100ms 게이트의 최종 수치 확정은 유휴 머신에서 재실행 필요 —
+  측정 당시 개발 기기가 외부 프로세스로 CPU 87% 점유 + 디스크 풀 상태여서 벽시계 기반
+  Long Task 측정이 부풀려짐. 성능 e2e는 반드시 유휴 상태에서 `--workers=1`로 실행할 것.
 
 ## 6. 기타
 

@@ -1,5 +1,6 @@
 import { kwicForTerm } from './kwic';
 import { toAnalyzedToken } from './tokenize';
+import { TokenTable } from './tokenTable';
 import type { AnalyzedCorpus } from './types';
 
 const TEXT = '봄이 오면 산에 학교 아이들이 학교 운동장에서 뛰논다';
@@ -10,7 +11,7 @@ const TOKENS = [
 ].map(toAnalyzedToken);
 
 const corpus: AnalyzedCorpus = {
-  documents: [{ id: 'd1', title: '테스트', text: TEXT, tokens: TOKENS }],
+  documents: [{ id: 'd1', title: '테스트', text: TEXT, tokens: TokenTable.fromTokens(TOKENS) }],
   modelVersion: 'test',
 };
 
@@ -34,7 +35,9 @@ describe('kwicForTerm (2-5)', () => {
   it('문서 처음/끝 경계에서 안전하다', () => {
     const edgeTokens = [{ str: '봄', tag: 'NNG', position: 0, length: 1 }].map(toAnalyzedToken);
     const edgeCorpus: AnalyzedCorpus = {
-      documents: [{ id: 'd', title: 't', text: TEXT, tokens: edgeTokens }],
+      documents: [
+        { id: 'd', title: 't', text: TEXT, tokens: TokenTable.fromTokens(edgeTokens) },
+      ],
       modelVersion: 'test',
     };
     const entries = kwicForTerm(edgeCorpus, '봄', 3);

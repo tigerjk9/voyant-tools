@@ -1,5 +1,6 @@
 import { buildSegments } from './readerSegments';
 import { toAnalyzedToken } from '../../analysis/tokenize';
+import { TokenTable } from '../../analysis/tokenTable';
 import type { AnalyzedDocument } from '../../analysis/types';
 
 // 스파이크 §3 실측: "그는 학교에 갔다" — 갔=가(VV)+었(EP) 겹침 케이스
@@ -14,7 +15,12 @@ const TOKENS = [
   { str: '다', tag: 'EF', position: 8, length: 1 },
 ].map(toAnalyzedToken);
 
-const doc: AnalyzedDocument = { id: 'd', title: 't', text: TEXT, tokens: TOKENS };
+const doc: AnalyzedDocument = {
+  id: 'd',
+  title: 't',
+  text: TEXT,
+  tokens: TokenTable.fromTokens(TOKENS),
+};
 
 describe('buildSegments (2-6 하이라이트)', () => {
   it('비융합 품사(명사)는 원문[start:start+len]과 형태가 일치한다', () => {
