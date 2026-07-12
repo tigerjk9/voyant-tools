@@ -1,5 +1,7 @@
 # 글눈 (Geulnun)
 
+**https://geulnun.vercel.app**
+
 > 한국어 텍스트를 브라우저에 넣으면, **형태소 기반** 워드클라우드·빈도 추이·용례(KWIC)·통계를
 > 연동형 대시보드로 보여주는 무료 웹서비스. [Voyant Tools](https://voyant-tools.org)의 연동형
 > 5패널 UX를 계승하되, 분석 단위를 어절이 아닌 형태소로 교체했다.
@@ -48,7 +50,7 @@ npm run dev
 
 ## 라이선스
 
-- 앱 코드: MIT (예정)
+- 앱 코드: MIT ([LICENSE](LICENSE))
 - 형태소 분석기 [Kiwi](https://github.com/bab2min/Kiwi) (`kiwi-nlp`): LGPL-2.1-or-later — wasm
   바이너리를 수정 없이 동적 로딩으로 사용
 - 예시 코퍼스: 김유정 「동백꽃」(1936) — 저작권 만료(사후 70년 경과), 위키문헌 텍스트
