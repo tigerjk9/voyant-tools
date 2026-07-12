@@ -34,8 +34,16 @@ export function App() {
     <div className="app-shell">
       <header className="app-header">
         <div className="header-top">
-          <h1 className="header-logo" aria-label="글눈">
-            글눈 <span className="logo-emoji" aria-hidden="true">👁️✨</span>
+          <h1 className="header-logo" aria-label="글눈 (Geulnun)">
+            <span className="logo-tile logo-tile-a" aria-hidden="true">
+              글
+            </span>
+            <span className="logo-tile logo-tile-b" aria-hidden="true">
+              눈
+            </span>
+            <span className="logo-roman" aria-hidden="true">
+              Geulnun
+            </span>
           </h1>
           {modelState === 'ready' ? (
             <span className="model-badge model-ready" data-testid="model-ready" role="status">
