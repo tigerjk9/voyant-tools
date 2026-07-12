@@ -54,6 +54,27 @@ export function SummaryPanel() {
           </li>
         ))}
       </ol>
+      <h3 className="summary-subtitle">문서 구성</h3>
+      <table className="doc-stats-table" data-testid="doc-stats-table">
+        <thead>
+          <tr>
+            <th scope="col">문서 제목</th>
+            <th scope="col">총 단어</th>
+            <th scope="col">고유 단어</th>
+            <th scope="col">TTR</th>
+          </tr>
+        </thead>
+        <tbody>
+          {summary.perDocument.map((d) => (
+            <tr key={d.title}>
+              <td title={d.title}>{d.title}</td>
+              <td className="num">{d.totalTokens.toLocaleString()}</td>
+              <td className="num">{d.uniqueTerms.toLocaleString()}</td>
+              <td className="num">{d.ttr.toFixed(3)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
       {distinctive.length > 0 ? (
         <>
           <h3 className="summary-subtitle">문서별 특징 단어 (TF-IDF)</h3>

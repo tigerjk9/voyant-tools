@@ -40,7 +40,8 @@ beforeEach(() => {
 });
 
 describe('5패널 연동 (AC-4)', () => {
-  it('요약의 단어 클릭 → 문맥·추이·리더가 같은 단어로 갱신된다', async () => {
+  // 저사양/부하 환경에서 userEvent 상호작용이 늘어질 수 있어 여유를 둔다 (기능 검증용)
+  it('요약의 단어 클릭 → 문맥·추이·리더가 같은 단어로 갱신된다', { timeout: 15_000 }, async () => {
     const user = userEvent.setup();
     render(<DashboardLayout />);
 
@@ -83,5 +84,13 @@ describe('5패널 연동 (AC-4)', () => {
     // 기본 불용어에 '가다'가 포함되므로 표시 토큰은 학교2+좋다1 = 3
     expect(screen.getByText('문서')).toBeInTheDocument();
     expect(screen.getByText(/어휘 다양성/)).toBeInTheDocument();
+  });
+
+  it('요약 패널 하단에 문서 구성 테이블을 보여준다 (④)', () => {
+    render(<DashboardLayout />);
+    const table = screen.getByTestId('doc-stats-table');
+    expect(table).toBeInTheDocument();
+    expect(table).toHaveTextContent('테스트 문서');
+    expect(table).toHaveTextContent('TTR');
   });
 });

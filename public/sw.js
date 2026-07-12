@@ -26,12 +26,24 @@ self.addEventListener('fetch', (event) => {
   }
   event.respondWith(
     (async () => {
-      const cache = await caches.open(MODEL_CACHE);
-      const hit = await cache.match(event.request);
-      if (hit) return hit;
+      // 캐시 조회 실패조차 네트워크 폴백으로 이어지도록 전 단계를 방어한다
+      let cache = null;
+      try {
+        cache = await caches.open(MODEL_CACHE);
+        const hit = await cache.match(event.request);
+        if (hit) return hit;
+      } catch (error) {
+        console.warn('[sw] 모델 캐시 조회 실패 — 네트워크로 폴백:', error);
+      }
       const res = await fetch(event.request);
-      if (res.ok) {
-        await cache.put(event.request, res.clone());
+      if (res.ok && cache) {
+        // 42MB 스트림 저장 중 끊김(NetworkError·QuotaExceeded)이 나도
+        // 원 응답은 분석 엔진에 그대로 전달되어야 한다 — 저장 실패는 로깅만 하고 무시
+        try {
+          await cache.put(event.request, res.clone());
+        } catch (error) {
+          console.warn('[sw] 모델 캐시 저장 실패 — 다음 방문에 재시도:', error);
+        }
       }
       return res;
     })(),
