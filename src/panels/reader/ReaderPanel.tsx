@@ -29,7 +29,7 @@ export function ReaderPanel() {
   if (!corpus) return null;
 
   return (
-    <Panel title="리더" gridArea="reader">
+    <Panel title="리더" gridArea="reader" bodyFocusable>
       <div ref={bodyRef} className="reader-body" data-testid="reader">
         {corpus.documents.map((doc, docIndex) => (
           <article key={doc.id} className="reader-doc">

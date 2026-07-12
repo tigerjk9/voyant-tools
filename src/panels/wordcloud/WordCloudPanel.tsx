@@ -100,21 +100,33 @@ export function WordCloudPanel() {
         {terms.length === 0 ? (
           <p className="panel-empty">표시할 단어가 없습니다.</p>
         ) : (
-          <svg ref={svgRef} width={w} height={h} role="img" aria-label="단어 빈도 워드클라우드">
+          <svg ref={svgRef} width={w} height={h} role="group" aria-label="단어 빈도 워드클라우드">
             <g transform={`translate(${w / 2},${h / 2})`}>
-              {words.map((word) => (
-                <text
-                  key={word.text}
-                  className={`cloud-word${selectedTerm === word.text ? ' is-selected' : ''}`}
-                  textAnchor="middle"
-                  transform={`translate(${word.x},${word.y}) rotate(${word.rotate})`}
-                  style={{ fontSize: word.size, fontFamily: CLOUD_FONT, fontWeight: 700 }}
-                  onClick={() => selectTerm(selectedTerm === word.text ? null : word.text)}
-                >
-                  <title>{`${word.text}: ${word.count}회`}</title>
-                  {word.text}
-                </text>
-              ))}
+              {words.map((word) => {
+                const toggle = () => selectTerm(selectedTerm === word.text ? null : word.text);
+                return (
+                  <text
+                    key={word.text}
+                    className={`cloud-word${selectedTerm === word.text ? ' is-selected' : ''}`}
+                    textAnchor="middle"
+                    transform={`translate(${word.x},${word.y}) rotate(${word.rotate})`}
+                    style={{ fontSize: word.size, fontFamily: CLOUD_FONT, fontWeight: 700 }}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${word.text} ${word.count}회`}
+                    onClick={toggle}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        toggle();
+                      }
+                    }}
+                  >
+                    <title>{`${word.text}: ${word.count}회`}</title>
+                    {word.text}
+                  </text>
+                );
+              })}
             </g>
           </svg>
         )}

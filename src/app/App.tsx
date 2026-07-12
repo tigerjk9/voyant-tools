@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useCorpusStore } from '../corpus/useCorpusStore';
 import { CorpusInput } from '../corpus/CorpusInput';
 import { AnalysisControls } from '../settings/AnalysisControls';
+import { decodeShareHash } from '../share/urlShare';
 import { DashboardLayout } from './DashboardLayout';
 import { ErrorBanner, FatalErrorScreen } from './ErrorStates';
 
@@ -11,12 +12,19 @@ export function App() {
   const modelState = useCorpusStore((s) => s.modelState);
   const loadModel = useCorpusStore((s) => s.loadModel);
   const loadDemoCorpus = useCorpusStore((s) => s.loadDemoCorpus);
+  const importProject = useCorpusStore((s) => s.importProject);
 
-  // 첫 방문 경험(2-8): 모델은 백그라운드로 받고, 그동안 데모 대시보드를 보여준다
+  // 첫 방문 경험(2-8): 모델은 백그라운드로 받고, 그동안 데모 대시보드를 보여준다.
+  // 공유 링크(#d=...)로 진입하면 데모 대신 공유 프로젝트를 복원한다 (4-1).
   useEffect(() => {
     void loadModel();
-    void loadDemoCorpus();
-  }, [loadModel, loadDemoCorpus]);
+    const shared = decodeShareHash(window.location.hash);
+    if (shared) {
+      void importProject(shared);
+    } else {
+      void loadDemoCorpus();
+    }
+  }, [loadModel, loadDemoCorpus, importProject]);
 
   const fatal =
     error && (error.kind === 'unsupported-browser' || error.kind === 'model-load-failed');

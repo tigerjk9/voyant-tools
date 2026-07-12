@@ -9,6 +9,7 @@ import {
 } from '../analysis/worker/workerClient';
 import { defaultStopwordSet } from '../analysis/stopwords/ko';
 import { validateCorpusInput, type DocumentInput } from './corpusSchema';
+import type { GeulnunProject } from '../share/projectFile';
 
 /** 코퍼스 수명주기 (모델 로딩과 별개) */
 export type CorpusStatus = 'idle' | 'analyzing' | 'ready';
@@ -52,6 +53,8 @@ interface CorpusState {
   loadModel: () => Promise<void>;
   loadDemoCorpus: () => Promise<void>;
   analyze: (documents: DocumentInput[]) => Promise<void>;
+  /** 프로젝트 파일/공유 링크에서 복원 — 설정 적용 후 재분석 (AC-8) */
+  importProject: (project: GeulnunProject) => Promise<void>;
 }
 
 const STOPWORDS_STORAGE_KEY = 'geulnun.stopwords.v1';
@@ -81,6 +84,8 @@ function persistStopwords(words: ReadonlySet<string>): void {
 
 let client: AnalysisClient | null = null;
 let clientInjected = false;
+/** 진행 중인 모델 로딩 — 동시 호출(공유 링크 진입, 로딩 중 분석 요청)이 같은 로딩을 기다리게 한다 */
+let initPromise: Promise<void> | null = null;
 
 function getClient(): AnalysisClient {
   if (!client) {
@@ -93,6 +98,7 @@ function getClient(): AnalysisClient {
 export function injectAnalysisClientForTest(fake: AnalysisClient | null): void {
   client = fake;
   clientInjected = fake !== null;
+  initPromise = null;
 }
 
 export const useCorpusStore = create<CorpusState>((set, get) => ({
@@ -129,8 +135,9 @@ export const useCorpusStore = create<CorpusState>((set, get) => ({
   focusReaderAt: (target) => set({ readerTarget: target }),
 
   loadModel: async () => {
-    const { modelState } = get();
-    if (modelState === 'ready' || modelState === 'loading') return;
+    if (get().modelState === 'ready') return;
+    // 이미 로딩 중이면 그 로딩을 기다린다 — 로딩 중 분석 요청이 무산되지 않도록
+    if (initPromise) return initPromise;
     if (!clientInjected && !isWorkerSupported()) {
       set({
         modelState: 'error',
@@ -143,18 +150,22 @@ export const useCorpusStore = create<CorpusState>((set, get) => ({
       return;
     }
     set({ modelState: 'loading', error: null });
-    try {
-      await getClient().init((p) => set({ modelProgress: p }));
-      set({ modelState: 'ready', modelProgress: null });
-    } catch (error) {
-      set({
-        modelState: 'error',
-        error: {
-          kind: 'model-load-failed',
-          message: error instanceof Error ? error.message : '모델 로딩에 실패했습니다.',
-        },
-      });
-    }
+    initPromise = (async () => {
+      try {
+        await getClient().init((p) => set({ modelProgress: p }));
+        set({ modelState: 'ready', modelProgress: null });
+      } catch (error) {
+        initPromise = null; // 실패 시 재시도 허용
+        set({
+          modelState: 'error',
+          error: {
+            kind: 'model-load-failed',
+            message: error instanceof Error ? error.message : '모델 로딩에 실패했습니다.',
+          },
+        });
+      }
+    })();
+    return initPromise;
   },
 
   loadDemoCorpus: async () => {
@@ -205,6 +216,19 @@ export const useCorpusStore = create<CorpusState>((set, get) => ({
           message: error instanceof Error ? error.message : '분석에 실패했습니다.',
         },
       });
+    }
+  },
+
+  importProject: async (project) => {
+    // 프로젝트의 설정을 세션에 적용 (사용자의 저장된 불용어는 덮어쓰지 않음 — 영속화 생략)
+    set({
+      filterMode: project.settings.filterMode,
+      stopwords: new Set(project.settings.stopwords),
+      topN: project.settings.topN,
+    });
+    await get().analyze(project.documents);
+    if (get().corpusSource === 'user' && project.settings.selectedTerm) {
+      set({ selectedTerm: project.settings.selectedTerm });
     }
   },
 }));

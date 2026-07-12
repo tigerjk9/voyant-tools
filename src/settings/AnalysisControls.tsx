@@ -5,6 +5,7 @@ import type { PosFilterMode } from '../analysis/types';
 import { termFrequencies } from '../analysis/stats';
 import { csvBlob } from '../export/csv';
 import { downloadBlob } from '../shared/download';
+import { ShareControls } from '../share/ShareControls';
 
 const FILTER_LABELS: Record<PosFilterMode, string> = {
   nouns: '명사만',
@@ -94,6 +95,7 @@ export function AnalysisControls() {
       <button type="button" onClick={exportCsv}>
         빈도표 CSV
       </button>
+      <ShareControls />
       {editorOpen ? <StopwordEditor onClose={() => setEditorOpen(false)} /> : null}
     </div>
   );
