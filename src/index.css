@@ -1,0 +1,438 @@
+/* 글눈 전역 스타일 — 디자인 토큰 + 리셋 */
+
+:root {
+  /* 색상 토큰 */
+  --color-bg: #f6f8fa;
+  --color-surface: #ffffff;
+  --color-border: #d8dee4;
+  --color-text: #1f2328;
+  --color-text-muted: #59636e;
+  --color-accent: #1f6feb;
+  --color-accent-soft: #ddf4ff;
+  --color-danger: #d1242f;
+
+  /* 타이포그래피 */
+  --font-sans:
+    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont,
+    'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+
+  /* 간격 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+
+  --radius: 8px;
+  --shadow-panel: 0 1px 3px rgba(31, 35, 40, 0.08);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-text);
+  background: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font-family: inherit;
+}
+
+/* ---------- 앱 셸 ---------- */
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: var(--space-4);
+  gap: var(--space-4);
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 24px;
+  display: inline-block;
+}
+
+.app-header p {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+}
+
+.model-chip {
+  display: inline-block;
+  margin-left: var(--space-2);
+  padding: 1px var(--space-2);
+  border-radius: 999px;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-size: 12px;
+  vertical-align: middle;
+}
+
+.app-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.app-footer {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.empty-state {
+  padding: var(--space-5);
+  text-align: center;
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius);
+}
+
+/* ---------- 입력 영역 ---------- */
+
+.corpus-input {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.corpus-input textarea {
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font-family: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+
+.corpus-input-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+button.primary {
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.file-label {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.file-label input {
+  display: none;
+}
+
+.privacy-note {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.model-progress p {
+  margin: 0 0 var(--space-1);
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.model-progress progress {
+  width: 100%;
+  height: 8px;
+}
+
+.demo-banner {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-accent-soft);
+  border-radius: var(--radius);
+  font-size: 13px;
+}
+
+.error-banner {
+  padding: var(--space-2) var(--space-3);
+  background: #ffebe9;
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius);
+  color: var(--color-danger);
+}
+
+.fatal-error {
+  padding: var(--space-5);
+  text-align: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius);
+}
+
+/* ---------- 대시보드 그리드 (2-1) ---------- */
+
+.dashboard {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: 1fr 1.2fr 1fr;
+  grid-template-rows: 340px 340px;
+  grid-template-areas:
+    'wordcloud reader trends'
+    'summary reader contexts';
+}
+
+@media (max-width: 1100px) {
+  .dashboard {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 320px 320px 320px;
+    grid-template-areas:
+      'wordcloud reader'
+      'trends contexts'
+      'summary summary';
+  }
+}
+
+@media (max-width: 768px) {
+  .dashboard {
+    grid-template-columns: 1fr;
+    grid-template-rows: repeat(5, minmax(280px, auto));
+    grid-template-areas:
+      'wordcloud'
+      'trends'
+      'contexts'
+      'reader'
+      'summary';
+  }
+}
+
+/* ---------- 패널 공통 ---------- */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-panel);
+  overflow: hidden;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.panel-header h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel-toolbar {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
+.panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-2);
+}
+
+.panel-empty {
+  color: var(--color-text-muted);
+  text-align: center;
+  margin-top: var(--space-5);
+}
+
+/* ---------- 워드클라우드 ---------- */
+
+.wordcloud-container {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.cloud-word {
+  cursor: pointer;
+  fill: var(--color-text);
+  transition: fill 0.15s;
+}
+
+.cloud-word:hover {
+  fill: var(--color-accent);
+}
+
+.cloud-word.is-selected {
+  fill: var(--color-accent);
+}
+
+/* ---------- 요약 ---------- */
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.summary-grid dt {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.summary-grid dd {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.summary-subtitle {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.summary-top-terms {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+.term-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--color-accent);
+  cursor: pointer;
+  font-size: inherit;
+}
+
+.summary-note {
+  margin-top: var(--space-3);
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+/* ---------- 추이 ---------- */
+
+.trends-chart {
+  width: 100%;
+  height: 100%;
+  min-height: 220px;
+}
+
+/* ---------- KWIC ---------- */
+
+.kwic-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.kwic-table th {
+  text-align: center;
+  font-size: 11px;
+  color: var(--color-text-muted);
+  padding: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.kwic-table td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--color-bg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px;
+}
+
+.kwic-table tbody tr {
+  cursor: pointer;
+}
+
+.kwic-table tbody tr:hover {
+  background: var(--color-accent-soft);
+}
+
+.kwic-left {
+  text-align: right;
+  direction: rtl;
+}
+
+.kwic-match {
+  text-align: center;
+  font-weight: 700;
+  color: var(--color-accent);
+}
+
+.kwic-right {
+  text-align: left;
+}
+
+/* ---------- 리더 ---------- */
+
+.reader-body {
+  height: 100%;
+}
+
+.reader-doc h3 {
+  font-size: 13px;
+  margin: var(--space-2) 0;
+}
+
+.reader-text {
+  white-space: pre-wrap;
+  line-height: 1.9;
+  margin: 0;
+}
+
+.reader-highlight {
+  background: #fff8c5;
+  outline: 1px solid #d4a72c;
+  border-radius: 2px;
+}
+
+.toolbar-label select {
+  font-size: 12px;
+}
