@@ -5,6 +5,7 @@ import { AnalysisControls } from '../settings/AnalysisControls';
 import { decodeShareHash } from '../share/urlShare';
 import { DashboardLayout } from './DashboardLayout';
 import { ErrorBanner, FatalErrorScreen } from './ErrorStates';
+import { GuideSection } from './GuideSection';
 
 export function App() {
   const corpus = useCorpusStore((s) => s.corpus);
@@ -61,6 +62,7 @@ export function App() {
           </>
         )}
       </main>
+      <GuideSection />
       <footer className="app-footer">
         <p>
           분석은 전부 브라우저 안에서 실행됩니다 · 형태소 분석기:{' '}
