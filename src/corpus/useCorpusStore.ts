@@ -44,10 +44,39 @@ interface CorpusState {
   selectTerm: (term: string | null) => void;
   setFilterMode: (mode: PosFilterMode) => void;
   setTopN: (n: number) => void;
+  setStopwords: (words: readonly string[]) => void;
+  resetStopwords: () => void;
+  /** 파서 실패 등 스토어 밖에서 발생한 입력 오류를 배너로 알린다 */
+  setInputError: (message: string) => void;
   focusReaderAt: (target: ReaderTarget) => void;
   loadModel: () => Promise<void>;
   loadDemoCorpus: () => Promise<void>;
   analyze: (documents: DocumentInput[]) => Promise<void>;
+}
+
+const STOPWORDS_STORAGE_KEY = 'geulnun.stopwords.v1';
+
+function loadStopwords(): ReadonlySet<string> {
+  try {
+    const raw = localStorage.getItem(STOPWORDS_STORAGE_KEY);
+    if (raw) {
+      const arr: unknown = JSON.parse(raw);
+      if (Array.isArray(arr)) {
+        return new Set(arr.filter((w): w is string => typeof w === 'string'));
+      }
+    }
+  } catch {
+    // localStorage 접근 불가(프라이빗 모드 등) — 기본값 사용
+  }
+  return defaultStopwordSet();
+}
+
+function persistStopwords(words: ReadonlySet<string>): void {
+  try {
+    localStorage.setItem(STOPWORDS_STORAGE_KEY, JSON.stringify([...words]));
+  } catch {
+    // 저장 실패는 치명적이지 않다
+  }
 }
 
 let client: AnalysisClient | null = null;
@@ -76,13 +105,27 @@ export const useCorpusStore = create<CorpusState>((set, get) => ({
   corpusSource: null,
   selectedTerm: null,
   filterMode: 'content',
-  stopwords: defaultStopwordSet(),
+  stopwords: loadStopwords(),
   topN: 50,
   readerTarget: null,
 
   selectTerm: (term) => set({ selectedTerm: term, readerTarget: null }),
   setFilterMode: (mode) => set({ filterMode: mode, selectedTerm: null }),
   setTopN: (n) => set({ topN: n }),
+  setStopwords: (words) => {
+    const next = new Set(words.map((w) => w.trim()).filter(Boolean));
+    persistStopwords(next);
+    set({ stopwords: next, selectedTerm: null });
+  },
+  resetStopwords: () => {
+    try {
+      localStorage.removeItem(STOPWORDS_STORAGE_KEY);
+    } catch {
+      // 무시
+    }
+    set({ stopwords: defaultStopwordSet(), selectedTerm: null });
+  },
+  setInputError: (message) => set({ error: { kind: 'invalid-input', message } }),
   focusReaderAt: (target) => set({ readerTarget: target }),
 
   loadModel: async () => {

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useCorpusStore } from '../corpus/useCorpusStore';
 import { CorpusInput } from '../corpus/CorpusInput';
+import { AnalysisControls } from '../settings/AnalysisControls';
 import { DashboardLayout } from './DashboardLayout';
 import { ErrorBanner, FatalErrorScreen } from './ErrorStates';
 
@@ -40,6 +41,7 @@ export function App() {
           <>
             <CorpusInput />
             <ErrorBanner />
+            <AnalysisControls />
             {corpus ? (
               <DashboardLayout />
             ) : (

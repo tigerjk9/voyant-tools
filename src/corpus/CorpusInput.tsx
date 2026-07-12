@@ -1,7 +1,9 @@
-// 코퍼스 입력: 붙여넣기 + .txt 업로드 + 모델/분석 진행률 (1-1, 2-8)
+// 코퍼스 입력: 붙여넣기 + 파일 업로드(txt/docx/hwpx/pdf) + 모델/분석 진행률 (1-1, 2-8, 3-2)
 import { useState, type ChangeEvent } from 'react';
 import { useCorpusStore } from './useCorpusStore';
-import { ingestPastedText, ingestTxtFile } from './ingest/txt';
+import { ingestPastedText } from './ingest/txt';
+import { FILE_ACCEPT, ingestFile } from './ingest';
+import { SamplePicker } from './SamplePicker';
 
 export function CorpusInput() {
   const [text, setText] = useState('');
@@ -11,6 +13,7 @@ export function CorpusInput() {
   const analysisProgress = useCorpusStore((s) => s.analysisProgress);
   const corpusSource = useCorpusStore((s) => s.corpusSource);
   const analyze = useCorpusStore((s) => s.analyze);
+  const setInputError = useCorpusStore((s) => s.setInputError);
 
   const analyzing = status === 'analyzing';
 
@@ -22,8 +25,14 @@ export function CorpusInput() {
     const files = [...(e.target.files ?? [])];
     e.target.value = ''; // 같은 파일 재선택 허용
     if (files.length === 0) return;
-    const docs = await Promise.all(files.map(ingestTxtFile));
-    void analyze(docs);
+    try {
+      const docs = await Promise.all(files.map(ingestFile));
+      void analyze(docs);
+    } catch (error) {
+      setInputError(
+        error instanceof Error ? error.message : '파일에서 텍스트를 추출하지 못했습니다.',
+      );
+    }
   };
 
   const downloadPercent =
@@ -51,10 +60,10 @@ export function CorpusInput() {
           {analyzing ? `분석 중 ${Math.round(analysisProgress * 100)}%` : '분석하기'}
         </button>
         <label className="file-label">
-          .txt 파일 열기
+          파일 열기 (.txt .docx .hwpx .pdf)
           <input
             type="file"
-            accept=".txt,text/plain"
+            accept={FILE_ACCEPT}
             multiple
             onChange={handleFiles}
             disabled={analyzing}
@@ -62,6 +71,8 @@ export function CorpusInput() {
         </label>
         <span className="privacy-note">텍스트는 브라우저 밖으로 전송되지 않습니다.</span>
       </div>
+
+      <SamplePicker />
 
       {modelState === 'loading' ? (
         <div className="model-progress" role="status">

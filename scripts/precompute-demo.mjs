@@ -12,6 +12,7 @@ const outJson = path.join(root, 'public', 'demo', 'demo-analysis.json');
 
 // kiwi-nlp 배포물은 ESM 문법이지만 package.json에 type:module이 없어 순수 Node에서
 // 직접 import할 수 없다 → 프로젝트 캐시 디렉터리에 복사 + type:module 부여 (docs/spike-kiwi.md §5)
+// node_modules/.cache/kiwi-esm 은 다른 스크립트(스모크 등)도 재사용하므로 남겨둔다
 const tmp = path.join(root, 'node_modules', '.cache', 'kiwi-esm');
 fs.rmSync(tmp, { recursive: true, force: true });
 // fs.cpSync가 일부 Windows 환경에서 비정상 종료(exit 127)해 파일 단위로 복사한다
@@ -75,6 +76,7 @@ try {
   };
   fs.writeFileSync(outJson, JSON.stringify(corpus));
   console.log(`완료: ${outJson} (토큰 ${tokens.length}개, ${(fs.statSync(outJson).size / 1024).toFixed(0)}KB)`);
-} finally {
+} catch (error) {
   fs.rmSync(tmp, { recursive: true, force: true });
+  throw error;
 }

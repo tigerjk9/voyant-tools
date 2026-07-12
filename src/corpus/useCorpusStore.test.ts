@@ -118,4 +118,27 @@ describe('useCorpusStore (2-1 연동 상태)', () => {
     useCorpusStore.getState().focusReaderAt({ docIndex: 0, position: 42 });
     expect(useCorpusStore.getState().readerTarget).toEqual({ docIndex: 0, position: 42 });
   });
+
+  it('setStopwords는 localStorage에 저장한다 — 새로고침 후 유지 (3-4)', () => {
+    useCorpusStore.getState().setStopwords(['것', ' 커스텀 ', '']);
+    const stored = JSON.parse(localStorage.getItem('geulnun.stopwords.v1') ?? '[]') as string[];
+    expect(stored).toEqual(['것', '커스텀']); // 트리밍 + 빈 값 제거
+    expect(useCorpusStore.getState().stopwords.has('커스텀')).toBe(true);
+  });
+
+  it('resetStopwords는 기본값으로 되돌리고 저장분을 지운다 (3-4)', () => {
+    useCorpusStore.getState().setStopwords(['커스텀']);
+    useCorpusStore.getState().resetStopwords();
+    expect(localStorage.getItem('geulnun.stopwords.v1')).toBeNull();
+    expect(useCorpusStore.getState().stopwords.has('커스텀')).toBe(false);
+    expect(useCorpusStore.getState().stopwords.has('것')).toBe(true); // 기본 목록
+  });
+
+  it('setInputError는 파서 오류를 배너용 에러로 노출한다', () => {
+    useCorpusStore.getState().setInputError('암호로 보호된 HWPX 파일입니다.');
+    expect(useCorpusStore.getState().error).toEqual({
+      kind: 'invalid-input',
+      message: '암호로 보호된 HWPX 파일입니다.',
+    });
+  });
 });

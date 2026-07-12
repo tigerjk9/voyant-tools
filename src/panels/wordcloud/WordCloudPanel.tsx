@@ -9,6 +9,8 @@ import {
   useFontsReady,
   type CloudWord,
 } from './useWordCloudLayout';
+import { svgToPngBlob } from '../../export/wordcloudPng';
+import { downloadBlob } from '../../shared/download';
 
 const TOP_N_CHOICES = [25, 50, 100] as const;
 
@@ -40,6 +42,16 @@ export function WordCloudPanel() {
   const fontsReady = useFontsReady();
   const [containerRef, { w, h }] = useContainerSize();
   const [words, setWords] = useState<CloudWord[]>([]);
+  const svgRef = useRef<SVGSVGElement | null>(null);
+
+  const exportPng = async () => {
+    if (!svgRef.current) return;
+    try {
+      downloadBlob(await svgToPngBlob(svgRef.current), '글눈-워드클라우드.png');
+    } catch (error) {
+      console.error('PNG 내보내기 실패:', error);
+    }
+  };
 
   const terms = useMemo(() => {
     if (!corpus) return [];
@@ -63,27 +75,32 @@ export function WordCloudPanel() {
       title="워드클라우드"
       gridArea="wordcloud"
       toolbar={
-        <label className="toolbar-label">
-          상위{' '}
-          <select
-            value={topN}
-            onChange={(e) => setTopN(Number(e.target.value))}
-            aria-label="표시 단어 수"
-          >
-            {TOP_N_CHOICES.map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </label>
+        <>
+          <label className="toolbar-label">
+            상위{' '}
+            <select
+              value={topN}
+              onChange={(e) => setTopN(Number(e.target.value))}
+              aria-label="표시 단어 수"
+            >
+              {TOP_N_CHOICES.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>{' '}
+          <button type="button" className="toolbar-button" onClick={() => void exportPng()}>
+            PNG
+          </button>
+        </>
       }
     >
       <div ref={containerRef} className="wordcloud-container" data-testid="wordcloud">
         {terms.length === 0 ? (
           <p className="panel-empty">표시할 단어가 없습니다.</p>
         ) : (
-          <svg width={w} height={h} role="img" aria-label="단어 빈도 워드클라우드">
+          <svg ref={svgRef} width={w} height={h} role="img" aria-label="단어 빈도 워드클라우드">
             <g transform={`translate(${w / 2},${h / 2})`}>
               {words.map((word) => (
                 <text
