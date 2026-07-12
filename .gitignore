@@ -1,0 +1,32 @@
+node_modules
+dist
+dist-ssr
+*.local
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+
+# editor / os
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea
+
+# kiwi 형태소 분석 모델 (scripts/fetch-model.mjs 로 받음 — 41.7MB)
+public/model/
+
+# test artifacts
+coverage
+playwright-report
+test-results
+/blob-report/
+/playwright/.cache/
+
+# tooling state (project-local agent scratch)
+.omc/
+.bkit/
+docs/.pdca-status.json
+
+.vercel
