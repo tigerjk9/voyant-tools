@@ -1,7 +1,7 @@
 // Kiwi v0.21.0 base(knlm) 모델을 내려받아 public/model/에 배치한다.
 // 사용: node scripts/fetch-model.mjs
 // 주의: wasm(kiwi-nlp@0.21.0)과 모델의 마이너 버전이 일치해야 한다 — docs/spike-kiwi.md 참고.
-import { createWriteStream, existsSync, mkdirSync, statSync, renameSync, rmSync } from 'node:fs';
+import { createWriteStream, existsSync, mkdirSync, statSync, copyFileSync, rmSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { spawnSync } from 'node:child_process';
@@ -46,7 +46,9 @@ try {
     if (!existsSync(src)) {
       throw new Error(`아카이브에 ${f} 이(가) 없습니다 — 모델 구성이 바뀌었는지 확인 필요`);
     }
-    renameSync(src, path.join(modelDir, f));
+    // rename이 아니라 copy — Vercel 빌드 머신은 os.tmpdir()과 작업 트리가 서로 다른
+    // 파일시스템이라 renameSync가 EXDEV(cross-device link not permitted)로 죽는다.
+    copyFileSync(src, path.join(modelDir, f));
     console.log(`  ${f} (${(statSync(path.join(modelDir, f)).size / 1048576).toFixed(2)}MB)`);
   }
   console.log(`완료: ${modelDir}`);
