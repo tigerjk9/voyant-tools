@@ -6,26 +6,47 @@ import { topTerms } from '../../analysis/stats';
 import {
   CLOUD_FONT,
   computeCloudLayout,
+  useCoarsePointer,
   useFontsReady,
-  type CloudWord,
+  type CloudLayout,
 } from './useWordCloudLayout';
 import { svgToPngBlob } from '../../export/wordcloudPng';
 import { downloadBlob } from '../../shared/download';
 
 const TOP_N_CHOICES = [25, 50, 100] as const;
 
+/** 크기를 8px 격자로 반올림 — 모바일 URL바 여닫힘 같은 1~7px 흔들림으로 재배치하지 않는다 */
+const SIZE_STEP = 8;
+/** 리사이즈가 멎은 뒤에만 재배치 (드래그·회전 중 연속 재계산 방지) */
+const SETTLE_MS = 120;
+
 function useContainerSize(): [React.RefObject<HTMLDivElement | null>, { w: number; h: number }] {
   const ref = useRef<HTMLDivElement | null>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
+  const measured = useRef(false);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const commit = (rect: { width: number; height: number }) => {
+      const w = Math.floor(rect.width / SIZE_STEP) * SIZE_STEP;
+      const h = Math.floor(rect.height / SIZE_STEP) * SIZE_STEP;
+      measured.current = true;
+      setSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
+    };
     const observer = new ResizeObserver((entries) => {
       const rect = entries[0]?.contentRect;
-      if (rect) setSize({ w: Math.floor(rect.width), h: Math.floor(rect.height) });
+      if (!rect) return;
+      clearTimeout(timer);
+      // 첫 측정만 즉시 반영하고, 이후 변화는 멎을 때까지 기다린다
+      if (!measured.current) commit(rect);
+      else timer = setTimeout(() => commit(rect), SETTLE_MS);
     });
     observer.observe(el);
-    return () => observer.disconnect();
+    return () => {
+      clearTimeout(timer);
+      observer.disconnect();
+    };
   }, []);
   return [ref, size];
 }
@@ -40,8 +61,9 @@ export function WordCloudPanel() {
   const selectTerm = useCorpusStore((s) => s.selectTerm);
 
   const fontsReady = useFontsReady();
+  const touch = useCoarsePointer();
   const [containerRef, { w, h }] = useContainerSize();
-  const [words, setWords] = useState<CloudWord[]>([]);
+  const [layout, setLayout] = useState<CloudLayout>({ words: [], omitted: 0 });
   const svgRef = useRef<SVGSVGElement | null>(null);
 
   const exportPng = async () => {
@@ -61,19 +83,19 @@ export function WordCloudPanel() {
   useEffect(() => {
     // 폰트 로딩 전에는 레이아웃을 계산하지 않는다 (2-2 게이트)
     if (!fontsReady || w === 0 || h === 0 || terms.length === 0) return;
-    let cancelled = false;
-    computeCloudLayout(terms, w, h).then((result) => {
-      if (!cancelled) setWords(result);
+    // 진행 중이던 배치를 실제로 멈춘다 — 플래그만 두면 옛 레이아웃이 계속 CPU를 태운다
+    const controller = new AbortController();
+    computeCloudLayout(terms, w, h, { touch }, controller.signal).then((result) => {
+      if (!controller.signal.aborted) setLayout(result);
     });
-    return () => {
-      cancelled = true;
-    };
-  }, [fontsReady, terms, w, h]);
+    return () => controller.abort();
+  }, [fontsReady, terms, w, h, touch]);
 
   return (
     <Panel
       title="워드클라우드"
       gridArea="wordcloud"
+      bodyClassName="panel-body--cloud"
       toolbar={
         <>
           <label className="toolbar-label">
@@ -102,7 +124,7 @@ export function WordCloudPanel() {
         ) : (
           <svg ref={svgRef} width={w} height={h} role="group" aria-label="단어 빈도 워드클라우드">
             <g transform={`translate(${w / 2},${h / 2})`}>
-              {words.map((word) => {
+              {layout.words.map((word) => {
                 const toggle = () => selectTerm(selectedTerm === word.text ? null : word.text);
                 return (
                   <text
@@ -131,6 +153,12 @@ export function WordCloudPanel() {
           </svg>
         )}
       </div>
+      {layout.omitted > 0 ? (
+        // 조용히 떨어뜨리지 않고 알린다 — 좁은 화면에서 단어가 사라진 것처럼 보이던 문제
+        <p className="wordcloud-note" data-testid="wordcloud-omitted">
+          화면이 좁아 상위 {layout.words.length}개만 표시 (요청 {terms.length}개)
+        </p>
+      ) : null}
     </Panel>
   );
 }

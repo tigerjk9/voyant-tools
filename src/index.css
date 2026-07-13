@@ -12,6 +12,8 @@
   --color-accent: #3B82F6;       /* 비비드 블루 */
   --color-accent-soft: #E0F2FE;
   --color-accent-text: #0284C7;
+  /* 크림 배경 위 본문 링크용 — #3B82F6은 13px 굵은 글씨에서 3.41:1로 WCAG AA 미달 */
+  --color-accent-strong: #1D4ED8;
   --color-danger: #EF4444;       /* 비비드 레드 */
   --color-yellow: #FACC15;       /* 비비드 옐로우 */
   --color-lime: #A3E635;         /* 비비드 라임 */
@@ -261,13 +263,55 @@ button, input, select, textarea {
   color: var(--color-text-muted);
   font-size: 13px;
   font-weight: 600;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.app-footer p {
+  margin: 0;
 }
 
 .app-footer a {
-  color: var(--color-accent);
+  color: var(--color-accent-strong);
   text-decoration: none;
-  border-bottom: 2px solid var(--color-accent);
+  border-bottom: 2px solid var(--color-accent-strong);
   font-weight: 800;
+}
+
+/* 만든이 — 라벨 칩 + 소속 + 이름 강조 (헤더 워드마크의 타일 언어와 맞춘다) */
+.footer-credit {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.footer-credit-label {
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #ffffff;
+  background: var(--color-border);
+  border-radius: 999px;
+}
+
+.footer-credit-org {
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.footer-credit-name {
+  padding: 2px 10px;
+  font-weight: 900;
+  color: #000000;
+  background: var(--color-yellow);
+  border: 2px solid var(--color-border);
+  box-shadow: 2px 2px 0px #000;
+  border-radius: var(--radius);
 }
 
 .empty-state {
@@ -555,7 +599,9 @@ button.primary:disabled {
 @media (max-width: 768px) {
   .dashboard {
     grid-template-columns: 1fr;
-    grid-template-rows: repeat(5, minmax(280px, auto));
+    /* 워드클라우드는 좁은 폭을 높이로 보상한다. vh가 아닌 고정 px인 이유: 모바일 URL바가
+       여닫히며 vh가 흔들리면 그때마다 클라우드가 재배치된다. */
+    grid-template-rows: 420px repeat(4, minmax(280px, auto));
     grid-template-areas:
       'wordcloud'
       'trends'
@@ -617,21 +663,66 @@ button.primary:disabled {
 }
 
 /* ---------- 워드클라우드 ---------- */
-.wordcloud-container {
-  width: 100%;
-  height: 100%;
+/* 본문이 스크롤되면 스크롤바 등장 → 컨테이너 축소 → 재배치 → 스크롤바 소멸의
+   ResizeObserver 되먹임이 생긴다. 클라우드 본문만 스크롤을 끊는다. */
+.panel-body--cloud {
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
+  padding: var(--space-2);
+}
+
+.wordcloud-container {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+.wordcloud-note {
+  flex-shrink: 0;
+  margin: var(--space-1) 0 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: #4b5563;
+  text-align: center;
 }
 
 .cloud-word {
   cursor: pointer;
   fill: var(--color-text);
   transition: fill 0.1s, font-weight 0.1s;
+  /* 탭 지연 제거 + 클라우드 위 제스처가 스크롤로 새지 않게 */
+  touch-action: manipulation;
 }
 
-.cloud-word:hover {
+/* 터치에서는 글리프 획만으로 못 누른다. 투명 스트로크로 히트 영역만 넓힌다
+   (paint-order로 획을 글자 뒤에 깔아 모양은 그대로). */
+@media (pointer: coarse) {
+  .cloud-word {
+    stroke: transparent;
+    stroke-width: 10px;
+    stroke-linejoin: round;
+    paint-order: stroke fill;
+    pointer-events: all;
+  }
+}
+
+/* 마우스가 있는 기기에서만 hover 어포던스 — 터치에서는 :active/선택 상태로 대체 */
+@media (hover: hover) {
+  .cloud-word:hover {
+    fill: var(--color-accent);
+    filter: drop-shadow(2px 2px 0px #000);
+  }
+}
+
+.cloud-word:active {
   fill: var(--color-accent);
-  filter: drop-shadow(2px 2px 0px #000);
+}
+
+.cloud-word:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 .cloud-word.is-selected {
@@ -1045,13 +1136,70 @@ button.primary:disabled {
   display: none;
 }
 
+/* 공유 알림 — 막다른 문장이 아니라 대안 행동(파일 저장)을 품은 배너.
+   .analysis-controls의 flex 아이템이므로 항상 자기 줄을 차지하게 한다. */
 .share-notice {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2);
   font-size: 12px;
   font-weight: 800;
-  color: var(--color-accent-text);
+  color: #000000;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: 2px 2px 0px #000;
+}
+
+.share-notice--ok {
   background: var(--color-accent-soft);
-  border: 1px solid var(--color-accent);
-  padding: 2px 6px;
+}
+
+.share-notice--warn {
+  background: var(--color-yellow);
+}
+
+.share-notice--error {
+  background: #FEE2E2;
+}
+
+.share-notice-text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.5;
+}
+
+/* .analysis-controls button (0,1,1)을 이기려면 (0,2,0)이 필요하다 */
+.share-notice .share-notice-action {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 900;
+  background: var(--color-lime);
+  border: 2px solid var(--color-border);
+  box-shadow: 2px 2px 0px #000;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.share-notice .share-notice-close {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+  background: transparent;
+  border: 2px solid var(--color-border);
+  box-shadow: none;
+  border-radius: var(--radius);
+  cursor: pointer;
 }
 
 /* ---------- 패널 탭 ---------- */
@@ -1334,4 +1482,131 @@ button.primary:disabled {
   border: 2px solid #000;
   padding: var(--space-2);
   box-shadow: 3px 3px 0px #000;
+}
+
+/* ============================================================
+   모바일·터치 최적화
+   앞선 규칙과 같은 특이도로 뒤에 두어 덮어쓴다. 반응형 관심사를 한곳에 모은다.
+   ============================================================ */
+
+/* ---------- 터치 기기: 44px 타깃 (WCAG 2.5.5) ---------- */
+@media (pointer: coarse) {
+  button.primary,
+  .file-label,
+  .file-label-inline,
+  .sample-chip,
+  .toolbar-button,
+  .panel-tabs button,
+  .toolbar-label select,
+  .compare-selects select,
+  .analysis-controls button,
+  .analysis-controls select {
+    min-height: 44px;
+    padding-inline: var(--space-3);
+    font-size: 13px;
+  }
+
+  .toolbar-button,
+  .panel-tabs button {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    justify-content: center;
+  }
+
+  /* .analysis-controls button 규칙이 위에서 44px를 강제하므로, 닫기 버튼은 정사각으로 되돌린다 */
+  .share-notice .share-notice-close {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    font-size: 14px;
+  }
+
+  .share-notice .share-notice-action {
+    min-height: 44px;
+  }
+
+  .staged-file-remove {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* iOS는 16px 미만 입력에 자동 확대(줌)를 건다 — 확대되면 레이아웃이 튄다 */
+  .corpus-input textarea,
+  input,
+  select {
+    font-size: 16px;
+  }
+}
+
+/* ---------- 태블릿·모바일 공통 ---------- */
+@media (max-width: 768px) {
+  .app-shell {
+    padding: var(--space-3);
+    gap: var(--space-4);
+  }
+
+  .header-top {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  /* 패널 헤더: 제목과 툴바가 한 줄에 안 들어가면 접는다 */
+  .panel-header {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  /* 넓은 표는 패널 안에서 가로 스크롤 — 페이지 전체가 밀리지 않게 */
+  .panel-body {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* 잘라내기(ellipsis)보다 줄바꿈이 낫다 — 모바일에선 세로가 싸다 */
+  .doc-title-cell {
+    max-width: none;
+    white-space: normal;
+    word-break: break-word;
+  }
+
+  /* 만든이와 기술 표기를 위아래로 — 한 줄에 밀어넣으면 둘 다 읽기 나쁘다 */
+  .app-footer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+
+  /* 좁은 화면에서 알림 문구와 버튼이 뒤엉키지 않게 행동 버튼을 아래로 내린다 */
+  .share-notice-text {
+    flex-basis: 100%;
+  }
+}
+
+/* ---------- 초소형 (320~480px) ---------- */
+@media (max-width: 480px) {
+  .app-shell {
+    padding: var(--space-2);
+  }
+
+  /* 2열이면 셀당 약 150px — 숫자와 라벨이 겹친다 */
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .compare-selects {
+    flex-direction: column;
+  }
+
+  /* 카드 위로 튀어나온 절대배치 배지가 좁은 화면에서 잘린다 */
+  .badge-level {
+    position: static;
+    display: inline-block;
+    margin-bottom: var(--space-1);
+  }
+
+  /* 그림자만큼 넘치는 폭을 줄여 가로 스크롤을 막는다 */
+  .panel,
+  .neo-box {
+    box-shadow: var(--shadow-brutal-small);
+  }
 }
