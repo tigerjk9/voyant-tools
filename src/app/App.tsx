@@ -87,7 +87,12 @@ export function App() {
       </main>
       <GuideSection />
       <footer className="app-footer">
-        <p>
+        <p className="footer-credit">
+          <span className="footer-credit-label">만든이</span>
+          <span className="footer-credit-org">대전광역시교육청 AI 디지털 교육지원단</span>
+          <span className="footer-credit-name">교사 김진관</span>
+        </p>
+        <p className="footer-tech">
           분석은 전부 브라우저 안에서 실행됩니다 · 형태소 분석기:{' '}
           <a href="https://github.com/bab2min/Kiwi" target="_blank" rel="noreferrer">
             Kiwi WASM
