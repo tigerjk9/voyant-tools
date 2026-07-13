@@ -15,7 +15,7 @@
 | `npm run fetch-model` | Kiwi v0.21.0 모델 → public/model/ (최초 1회, ~35MB) |
 | `node scripts/precompute-demo.mjs` | 데모 대시보드 JSON 재생성 (동백꽃) |
 | `node scripts/fetch-samples.mjs` | 예시 코퍼스 4종 재수집 (위키문헌) |
-| `node scripts/make-og-image.mjs` | `scripts/og-card.html` → `public/og-image.png` (1200x630). 카드 수정 시 재실행 후 **PNG도 함께 커밋** |
+| `node scripts/make-share-images.mjs` | 공유 이미지 생성 — `scripts/*-card.html`을 스크린샷해 `public/og-image.png`(1200x630, 카톡·페북), `public/insta-card.png`(1080x1080, 인스타). 카드 수정 시 재실행 후 **PNG도 함께 커밋** |
 | `npx vercel deploy --prod --yes` | 수동 배포. **단, `main` 머지는 Vercel Git 연동으로 프로덕션에 자동 배포된다** — 보통 CLI를 쓸 일이 없다. 배포 확인은 `npx vercel ls geulnun` |
 
 ## 절대 규칙

@@ -1,0 +1,269 @@
+<!doctype html>
+<!-- 인스타그램 정사각 카드 원본 (1080x1080). scripts/make-share-images.mjs 가 스크린샷해 public/insta-card.png 를 만든다. -->
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      @font-face {
+        font-family: 'Pretendard';
+        src: url('../public/fonts/PretendardVariable.woff2') format('woff2');
+        font-weight: 45 920;
+        font-display: block;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        width: 1080px;
+        height: 1080px;
+        display: flex;
+        flex-direction: column;
+        gap: 34px;
+        padding: 72px 68px 60px;
+        background: #faf6ee;
+        color: #000;
+        font-family: 'Pretendard', sans-serif;
+        overflow: hidden;
+      }
+
+      /* ---- 워드마크 ---- */
+      .wordmark {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .tile {
+        width: 84px;
+        height: 84px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 50px;
+        font-weight: 900;
+        letter-spacing: -1px;
+        background: #facc15;
+        border: 5px solid #000;
+        border-radius: 8px;
+        box-shadow: 6px 6px 0 #000;
+        transform: rotate(-3deg);
+      }
+
+      .tile-b {
+        background: #a3e635;
+        transform: rotate(2deg);
+      }
+
+      .roman {
+        align-self: flex-end;
+        margin-bottom: 8px;
+        padding: 6px 18px;
+        font-size: 18px;
+        font-weight: 800;
+        letter-spacing: 0.16em;
+        color: #fff;
+        background: #000;
+        border-radius: 999px;
+        box-shadow: 4px 4px 0 #facc15;
+      }
+
+      /* ---- 헤드라인 ---- */
+      h1 {
+        font-size: 76px;
+        font-weight: 900;
+        line-height: 1.18;
+        letter-spacing: -3px;
+      }
+
+      h1 .hl {
+        display: inline-block;
+        margin-top: 10px;
+        padding: 2px 14px;
+        background: #facc15;
+        border: 4px solid #000;
+        box-shadow: 6px 6px 0 #000;
+      }
+
+      /* ---- 조사 소거 시연 ---- */
+      .demo {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+      }
+
+      .before {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+
+      .before span {
+        font-size: 27px;
+        font-weight: 800;
+        color: #6b7280;
+        text-decoration: line-through;
+        text-decoration-thickness: 3px;
+        text-decoration-color: #ef4444;
+      }
+
+      .arrow {
+        font-size: 46px;
+        font-weight: 900;
+      }
+
+      .after {
+        padding: 10px 26px;
+        font-size: 50px;
+        font-weight: 900;
+        background: #fff;
+        border: 5px solid #000;
+        border-radius: 8px;
+        box-shadow: 6px 6px 0 #000;
+      }
+
+      .after em {
+        font-style: normal;
+        font-size: 25px;
+        font-weight: 800;
+        color: #f472b6;
+        margin-left: 10px;
+      }
+
+      /* ---- 워드클라우드 패널 ---- */
+      .panel {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        background: #fff;
+        border: 5px solid #000;
+        border-radius: 8px;
+        box-shadow: 8px 8px 0 #000;
+        overflow: hidden;
+      }
+
+      .panel-head {
+        padding: 13px 20px;
+        font-size: 18px;
+        font-weight: 900;
+        text-transform: uppercase;
+        border-bottom: 5px solid #000;
+      }
+
+      .cloud {
+        flex: 1;
+        display: flex;
+        flex-wrap: wrap;
+        align-content: center;
+        align-items: center;
+        justify-content: center;
+        gap: 16px 22px;
+        padding: 20px 26px;
+        line-height: 1.05;
+      }
+
+      .cloud span {
+        font-weight: 900;
+      }
+      .w1 { font-size: 80px; }
+      .w2 { font-size: 61px; color: #f472b6; }
+      .w3 { font-size: 48px; }
+      .w4 { font-size: 39px; }
+      .w5 { font-size: 31px; color: #2a2a2a; }
+      .w6 { font-size: 24px; color: #4b5563; }
+
+      /* ---- 하단 ---- */
+      .foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .url {
+        padding: 12px 24px;
+        font-size: 30px;
+        font-weight: 900;
+        background: #a3e635;
+        border: 5px solid #000;
+        border-radius: 8px;
+        box-shadow: 6px 6px 0 #000;
+      }
+
+      .credit {
+        text-align: right;
+        font-size: 17px;
+        font-weight: 700;
+        line-height: 1.5;
+        color: #2a2a2a;
+      }
+
+      .credit b {
+        font-weight: 900;
+        color: #000;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wordmark">
+      <span class="tile">글</span>
+      <span class="tile tile-b">눈</span>
+      <span class="roman">GEULNUN</span>
+    </div>
+
+    <h1>조사·어미 걷어내고,<br /><span class="hl">한국어 알맹이만</span></h1>
+
+    <div class="demo">
+      <div class="before">
+        <span>학교가</span>
+        <span>학교를</span>
+        <span>학교에서</span>
+      </div>
+      <span class="arrow">→</span>
+      <span class="after">학교<em>24회</em></span>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">워드클라우드</div>
+      <div class="cloud">
+        <span class="w6">고개</span>
+        <span class="w5">울타리</span>
+        <span class="w4">점순이</span>
+        <span class="w6">노랗다</span>
+        <span class="w3">감자</span>
+        <span class="w5">마름</span>
+        <span class="w6">산</span>
+        <span class="w4">수탉</span>
+        <span class="w1">닭</span>
+        <span class="w2">동백꽃</span>
+        <span class="w5">쪼다</span>
+        <span class="w6">봄</span>
+        <span class="w3">눈물</span>
+        <span class="w4">먹다</span>
+        <span class="w6">나무</span>
+        <span class="w5">향기</span>
+        <span class="w3">집</span>
+        <span class="w6">알다</span>
+        <span class="w4">오르다</span>
+        <span class="w6">소리</span>
+        <span class="w5">내려오다</span>
+        <span class="w6">붙이다</span>
+        <span class="w4">그렇다</span>
+        <span class="w6">죽다</span>
+        <span class="w5">놀라다</span>
+        <span class="w6">생각</span>
+      </div>
+    </div>
+
+    <div class="foot">
+      <span class="url">geulnun.vercel.app</span>
+      <p class="credit">
+        무료 · 설치 없음 · 브라우저에서 실행<br />
+        대전광역시교육청 AI 디지털 교육지원단 <b>교사 김진관</b>
+      </p>
+    </div>
+  </body>
+</html>
