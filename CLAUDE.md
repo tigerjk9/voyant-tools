@@ -15,6 +15,7 @@
 | `npm run fetch-model` | Kiwi v0.21.0 모델 → public/model/ (최초 1회, ~35MB) |
 | `node scripts/precompute-demo.mjs` | 데모 대시보드 JSON 재생성 (동백꽃) |
 | `node scripts/fetch-samples.mjs` | 예시 코퍼스 4종 재수집 (위키문헌) |
+| `node scripts/make-og-image.mjs` | `scripts/og-card.html` → `public/og-image.png` (1200x630). 카드 수정 시 재실행 후 **PNG도 함께 커밋** |
 | `npx vercel deploy --prod --yes` | 수동 배포. **단, `main` 머지는 Vercel Git 연동으로 프로덕션에 자동 배포된다** — 보통 CLI를 쓸 일이 없다. 배포 확인은 `npx vercel ls geulnun` |
 
 ## 절대 규칙
@@ -39,6 +40,10 @@
 - CSP: 문서는 엄격, 워커 자산(`/assets/analysis.worker-*`)에만 `unsafe-eval` 허용
   (Emscripten glue의 new Function). vercel.json 헤더 순서 유지(마지막 매치 우선).
 - 분석 매치 옵션은 `Match.all` — 워커와 `scripts/precompute-demo.mjs` 동기화 유지.
+- `og:image`는 **절대 URL 필수** — 카카오 크롤러는 상대 경로를 해석하지 못해 미리보기가
+  통째로 안 뜬다. 도메인이 바뀌면 index.html의 og/twitter URL 4곳을 함께 고칠 것.
+- 웹폰트는 `@font-face`(index.css)와 preload(index.html)가 **짝으로** 있어야 한다 —
+  한쪽만 있으면 2MB를 받아놓고 시스템 폰트로 렌더한다(실제로 그 상태였음).
 
 ## 알려진 동작·함정
 

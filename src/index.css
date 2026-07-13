@@ -1,5 +1,16 @@
 /* 글눈 전역 스타일 — 네오 브루탈리즘 (Neo-Brutalism) 테마 적용 */
 
+/* index.html이 이 파일을 preload하는데 정작 @font-face가 없어서, 2MB를 받아놓고 쓰지 않고
+   시스템 폰트로 렌더하고 있었다(콘솔 preload 경고의 정체). 워드클라우드의 측정/렌더 폰트
+   일치 규칙도 이 선언이 있어야 기기와 무관하게 성립한다. */
+@font-face {
+  font-family: 'Pretendard';
+  src: url('/fonts/PretendardVariable.woff2') format('woff2');
+  font-weight: 45 920;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   /* 색상 토큰 */
   --color-bg: #FAF6EE;       /* 네오 브루탈리즘 특유의 크림/아이보리 배경색 */
