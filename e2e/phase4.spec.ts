@@ -88,6 +88,39 @@ test('장문(8천 자 실제 코퍼스)도 링크로 공유된다 — 예전 8,0
   await expect(page.locator('.cloud-word').first()).toBeVisible({ timeout: 15_000 });
 });
 
+test('공유 미리보기(OG): 절대 URL + 1200x630 이미지가 실제로 열린다', async ({ page, request }) => {
+  await page.goto('/');
+  const meta = (prop: string) =>
+    page.locator(`meta[property="${prop}"]`).getAttribute('content');
+
+  // 카카오 크롤러는 상대 경로 og:image를 해석하지 못해 미리보기가 통째로 뜨지 않는다
+  const image = await meta('og:image');
+  expect(image).toMatch(/^https:\/\//);
+  expect(await meta('og:url')).toMatch(/^https:\/\//);
+  expect(await meta('og:title')).toBeTruthy();
+  expect(await meta('og:description')).toBeTruthy();
+  expect(await page.locator('meta[name="twitter:card"]').getAttribute('content')).toBe(
+    'summary_large_image',
+  );
+
+  // 이미지가 실제로 배포물에 있고 선언한 크기와 일치하는지 (PNG IHDR 직접 확인)
+  const res = await request.get(new URL(image!).pathname);
+  expect(res.status()).toBe(200);
+  const png = await res.body();
+  expect(png.readUInt32BE(16)).toBe(1200);
+  expect(png.readUInt32BE(20)).toBe(630);
+  expect(await meta('og:image:width')).toBe('1200');
+  expect(await meta('og:image:height')).toBe('630');
+});
+
+test('Pretendard 웹폰트가 실제로 적용된다 (preload만 하고 @font-face가 없던 버그)', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(() => document.fonts.check('700 32px Pretendard'))).toBe(true);
+});
+
 test('만든이 표기가 푸터에 보인다', async ({ page }) => {
   await page.goto('/');
   const footer = page.locator('.app-footer');

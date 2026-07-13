@@ -18,14 +18,32 @@
       type="font/woff2"
       crossorigin
     />
-    <meta property="og:title" content="글눈 — 한국어 텍스트 분석" />
-    <meta
-      property="og:description"
-      content="한국어 워드클라우드와 텍스트 분석을 무료로. 형태소 기반이라 조사·어미를 걸러 제대로 셉니다."
-    />
+    <!-- 공유 미리보기(카카오톡·페이스북·슬랙).
+         og:image는 반드시 절대 URL — 상대 경로('/icons/...')는 카카오 크롤러가 해석하지 못해
+         미리보기가 통째로 뜨지 않는다. 카드는 scripts/make-og-image.mjs로 생성. -->
+    <meta property="og:site_name" content="글눈" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="ko_KR" />
-    <meta property="og:image" content="/icons/icon-512.png" />
+    <meta property="og:url" content="https://geulnun.vercel.app/" />
+    <meta property="og:title" content="글눈 — 조사·어미 걷어내고, 한국어 알맹이만" />
+    <meta
+      property="og:description"
+      content="'학교가·학교를·학교에서'를 '학교' 하나로. 형태소 분석 기반 한국어 텍스트 분석 대시보드 — 워드클라우드·빈도 추이·용례를 한 화면에서. 무료, 설치 없음, 텍스트는 브라우저 밖으로 나가지 않습니다."
+    />
+    <meta property="og:image" content="https://geulnun.vercel.app/og-image.png" />
+    <meta property="og:image:secure_url" content="https://geulnun.vercel.app/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="글눈 — 조사·어미 걷어내고, 한국어 알맹이만" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="글눈 — 조사·어미 걷어내고, 한국어 알맹이만" />
+    <meta
+      name="twitter:description"
+      content="형태소 분석 기반 한국어 텍스트 분석 대시보드. 무료, 설치 없음, 브라우저에서 실행."
+    />
+    <meta name="twitter:image" content="https://geulnun.vercel.app/og-image.png" />
   </head>
   <body>
     <div id="root"></div>
