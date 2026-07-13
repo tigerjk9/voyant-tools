@@ -1,4 +1,5 @@
 // Phase 4 e2e: 프로젝트 파일 재현(AC-8), URL 공유 진입, SW 모델 캐시(4-2), 접근성(4-5)
+import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import LZString from 'lz-string';
@@ -53,6 +54,45 @@ test('공유 URL(#d=...)로 진입하면 데모 대신 공유 프로젝트를 �
   await expect(page.locator('.cloud-word', { hasText: '학교' }).first()).toBeVisible({
     timeout: 15_000,
   });
+});
+
+test('장문(8천 자 실제 코퍼스)도 링크로 공유된다 — 예전 8,000자 게이트는 이 분량을 전부 차단했다', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const long = readFileSync('public/samples/memilkkot.txt', 'utf8');
+  expect(long.length).toBeGreaterThan(8_000); // 교실에서 쓰는 전형적 분량
+
+  await page.goto('/');
+  await waitForModelReady(page);
+  await page.getByRole('textbox', { name: '분석할 텍스트' }).fill(long);
+  await page.getByRole('button', { name: '분석하기' }).click();
+  await expect(page.getByText(/예시 분석 결과/)).toBeHidden({ timeout: 30_000 });
+
+  await page.getByRole('button', { name: '링크 공유' }).click();
+
+  // 예전엔 여기서 "링크에 담을 수 없습니다"로 끝났다. 이제는 링크가 나온다.
+  await expect(page.getByText(/담기 어렵습니다/)).toBeHidden();
+  const url = await page.evaluate(() => navigator.clipboard.readText());
+  expect(url).toContain('#d=');
+
+  // 길이가 안전선(8,000)을 넘으므로 메신저 절단 경고는 함께 뜬다 (차단이 아니라 경고)
+  await expect(page.locator('.share-notice--warn')).toBeVisible();
+
+  // 그 링크가 실제로 열리고 원문이 복원된다
+  await page.goto(url);
+  await waitForModelReady(page);
+  await expect(page.getByTestId('dashboard')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/예시 분석 결과/)).toBeHidden();
+  await expect(page.locator('.cloud-word').first()).toBeVisible({ timeout: 15_000 });
+});
+
+test('만든이 표기가 푸터에 보인다', async ({ page }) => {
+  await page.goto('/');
+  const footer = page.locator('.app-footer');
+  await expect(footer).toContainText('대전광역시교육청 AI 디지털 교육지원단');
+  await expect(footer).toContainText('교사 김진관');
 });
 
 test('서비스 워커: 2회차 방문 시 모델이 캐시에서 제공된다 (4-2)', async ({ page }) => {

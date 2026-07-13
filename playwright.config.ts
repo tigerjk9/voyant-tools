@@ -13,7 +13,18 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+      testIgnore: /mobile\.spec\.ts/,
+    },
+    {
+      // Pixel 5 = chromium 기반(webkit 미설치 환경에서도 동작) + hasTouch/isMobile →
+      // pointer:coarse 미디어쿼리와 탭 이벤트가 실제로 평가된다.
+      name: 'mobile',
+      use: { ...devices['Pixel 5'] },
+      testMatch: /mobile\.spec\.ts/,
+    },
   ],
   webServer: {
     command: 'npm run build && npm run preview',
