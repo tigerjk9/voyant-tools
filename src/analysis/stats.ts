@@ -67,6 +67,7 @@ export function corpusSummary(
     });
     corpusTotal += docTotal;
     return {
+      id: doc.id,
       title: doc.title,
       totalTokens: docTotal,
       uniqueTerms: docUnique.size,

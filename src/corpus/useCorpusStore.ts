@@ -50,6 +50,8 @@ interface CorpusState {
   resetStopwords: () => void;
   /** 파서 실패 등 스토어 밖에서 발생한 입력 오류를 배너로 알린다 */
   setInputError: (message: string) => void;
+  /** 사용자가 배너를 닫을 때 — 회복 가능한 오류만 지운다 */
+  clearError: () => void;
   focusReaderAt: (target: ReaderTarget) => void;
   loadModel: () => Promise<void>;
   loadDemoCorpus: () => Promise<void>;
@@ -133,6 +135,10 @@ export const useCorpusStore = create<CorpusState>((set, get) => ({
     set({ stopwords: defaultStopwordSet(), selectedTerm: null });
   },
   setInputError: (message) => set({ error: { kind: 'invalid-input', message } }),
+  clearError: () => {
+    if (get().error?.kind === 'unsupported-browser') return;
+    set({ error: null });
+  },
   focusReaderAt: (target) => set({ readerTarget: target }),
 
   loadModel: async () => {
@@ -157,6 +163,11 @@ export const useCorpusStore = create<CorpusState>((set, get) => ({
         set({ modelState: 'ready', modelProgress: null });
       } catch (error) {
         initPromise = null; // 실패 시 재시도 허용
+        // 반쯤 초기화된 워커를 재사용하지 않도록 버리고, 다시 시도할 때 새로 만든다
+        if (!clientInjected && client) {
+          client.terminate();
+          client = null;
+        }
         set({
           modelState: 'error',
           error: {

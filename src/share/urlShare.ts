@@ -37,6 +37,11 @@ export function encodeShareHash(project: GeulnunProject): ShareLink {
   return { kind: length > SAFE_COMPRESSED_LENGTH ? 'long' : 'ok', hash, length };
 }
 
+/** 공유 링크로 들어왔는지 — 복원 실패(손상·절단)와 "공유 링크 아님"을 구분하는 데 쓴다 */
+export function hasShareHash(hash: string): boolean {
+  return hash.startsWith(SHARE_HASH_PREFIX);
+}
+
 /** location.hash에서 공유 프로젝트를 복원한다. 없거나 손상이면 null. */
 export function decodeShareHash(hash: string): GeulnunProject | null {
   if (!hash.startsWith(SHARE_HASH_PREFIX)) {

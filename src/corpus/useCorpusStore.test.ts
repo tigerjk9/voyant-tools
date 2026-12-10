@@ -93,6 +93,35 @@ describe('useCorpusStore (2-1 연동 상태)', () => {
     expect(s.error?.kind).toBe('model-load-failed');
   });
 
+  it('모델 로딩 실패 뒤 다시 부르면 재시도해 ready가 된다', async () => {
+    let attempts = 0;
+    injectAnalysisClientForTest(
+      makeFakeClient({
+        init: vi.fn(async () => {
+          attempts += 1;
+          if (attempts === 1) throw new Error('네트워크 오류');
+          return { modelVersion: 'fake' };
+        }),
+      }),
+    );
+    await act(() => useCorpusStore.getState().loadModel());
+    expect(useCorpusStore.getState().modelState).toBe('error');
+    await act(() => useCorpusStore.getState().loadModel());
+    const s = useCorpusStore.getState();
+    expect(attempts).toBe(2);
+    expect(s.modelState).toBe('ready');
+    expect(s.error).toBeNull();
+  });
+
+  it('clearError는 회복 가능한 오류만 지운다', () => {
+    useCorpusStore.getState().setInputError('파일을 읽지 못했습니다.');
+    useCorpusStore.getState().clearError();
+    expect(useCorpusStore.getState().error).toBeNull();
+    useCorpusStore.setState({ error: { kind: 'unsupported-browser', message: '미지원' } });
+    useCorpusStore.getState().clearError();
+    expect(useCorpusStore.getState().error?.kind).toBe('unsupported-browser');
+  });
+
   it('selectTerm은 전역 선택 상태를 갱신한다 (패널 연동)', () => {
     useCorpusStore.getState().selectTerm('학교');
     expect(useCorpusStore.getState().selectedTerm).toBe('학교');

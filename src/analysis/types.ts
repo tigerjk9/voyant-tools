@@ -73,6 +73,7 @@ export interface CorpusSummary {
   readonly ttr: number;
   readonly topTerms: readonly TermCount[];
   readonly perDocument: readonly {
+    readonly id: string;
     readonly title: string;
     readonly totalTokens: number;
     readonly uniqueTerms: number;
