@@ -57,7 +57,7 @@ export function SummaryPanel() {
           </thead>
           <tbody>
             {summary.perDocument.map((doc) => (
-              <tr key={doc.title}>
+              <tr key={doc.id}>
                 <td className="doc-title-cell" title={doc.title}>
                   {doc.title}
                 </td>
