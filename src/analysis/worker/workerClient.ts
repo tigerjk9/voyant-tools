@@ -39,7 +39,7 @@ export function createAnalysisClient(): AnalysisClient {
       } catch (error) {
         console.error('모델 로딩 실패:', error);
         throw new Error(
-          '형태소 분석 모델을 불러오지 못했습니다. 네트워크 상태를 확인한 뒤 새로고침해 주세요.',
+          '형태소 분석 모델을 불러오지 못했습니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.',
         );
       }
     },

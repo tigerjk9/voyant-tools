@@ -1,10 +1,11 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useCorpusStore } from '../corpus/useCorpusStore';
 import { CorpusInput } from '../corpus/CorpusInput';
 import { AnalysisControls } from '../settings/AnalysisControls';
-import { decodeShareHash } from '../share/urlShare';
+import type { GeulnunProject } from '../share/projectFile';
+import { decodeShareHash, hasShareHash } from '../share/urlShare';
 import { DashboardLayout } from './DashboardLayout';
-import { ErrorBanner, FatalErrorScreen } from './ErrorStates';
+import { ErrorBanner, FatalErrorScreen, ShareLinkNotice } from './ErrorStates';
 import { GuideSection } from './GuideSection';
 
 export function App() {
@@ -15,20 +16,40 @@ export function App() {
   const loadDemoCorpus = useCorpusStore((s) => s.loadDemoCorpus);
   const importProject = useCorpusStore((s) => s.importProject);
 
+  // 진입 시 해시를 한 번만 해석한다. 공유 링크(#d=)인데 복원이 안 되면 손상·절단으로 본다.
+  const [entry] = useState(() => {
+    const shared: GeulnunProject | null = decodeShareHash(window.location.hash);
+    return { shared, linkBroken: !shared && hasShareHash(window.location.hash) };
+  });
+  const [shareLinkBroken, setShareLinkBroken] = useState(entry.linkBroken);
+
   // 첫 방문 경험(2-8): 모델은 백그라운드로 받고, 그동안 데모 대시보드를 보여준다.
   // 공유 링크(#d=...)로 진입하면 데모 대신 공유 프로젝트를 복원한다 (4-1).
+  // 링크가 손상·절단돼 복원할 수 없으면 데모를 보여 주되 그 사실을 알린다.
   useEffect(() => {
     void loadModel();
-    const shared = decodeShareHash(window.location.hash);
-    if (shared) {
-      void importProject(shared);
+    if (entry.shared) {
+      void importProject(entry.shared);
     } else {
       void loadDemoCorpus();
     }
-  }, [loadModel, loadDemoCorpus, importProject]);
+  }, [entry, loadModel, loadDemoCorpus, importProject]);
 
-  const fatal =
-    error && (error.kind === 'unsupported-browser' || error.kind === 'model-load-failed');
+  // 모델 로딩 실패 후 "다시 시도": 로딩을 다시 부르고, 공유 링크로 들어온 경우 복원도 다시 한다.
+  const retryModel = useCallback(async () => {
+    await loadModel();
+    const shared = entry.shared;
+    if (
+      shared &&
+      useCorpusStore.getState().modelState === 'ready' &&
+      !useCorpusStore.getState().corpus
+    ) {
+      await importProject(shared);
+    }
+  }, [entry, loadModel, importProject]);
+
+  // 브라우저 미지원만 전체 화면으로 막는다. 모델 로딩 실패는 배너 + 다시 시도로 회복한다.
+  const fatal = error && error.kind === 'unsupported-browser';
 
   return (
     <div className="app-shell">
@@ -53,6 +74,10 @@ export function App() {
             <span className="model-badge model-loading" role="status">
               <span className="status-dot loading-spin"></span> 엔진 예열 중...
             </span>
+          ) : modelState === 'error' ? (
+            <span className="model-badge model-error" role="status">
+              <span className="status-dot"></span> 분석 엔진 오류
+            </span>
           ) : (
             <span className="model-badge model-idle" role="status">
               <span className="status-dot"></span> 분석 엔진 대기 중
@@ -72,7 +97,8 @@ export function App() {
         ) : (
           <>
             <CorpusInput />
-            <ErrorBanner />
+            {shareLinkBroken ? <ShareLinkNotice onClose={() => setShareLinkBroken(false)} /> : null}
+            <ErrorBanner onRetryModel={() => void retryModel()} />
             <AnalysisControls />
             {corpus ? (
               <DashboardLayout />

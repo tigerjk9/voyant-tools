@@ -17,6 +17,8 @@ export function CorpusInput() {
   const [text, setText] = useState('');
   const [stagedFiles, setStagedFiles] = useState<StagedFile[]>([]);
   const [isDragging, setIsDragging] = useState(false);
+  /** 분석 요청이 모델 준비를 기다리는 중 — 중복 클릭을 막고 기다리는 이유를 보여 준다 */
+  const [submitting, setSubmitting] = useState(false);
 
   const status = useCorpusStore((s) => s.status);
   const modelState = useCorpusStore((s) => s.modelState);
@@ -35,16 +37,21 @@ export function CorpusInput() {
       docsToAnalyze.push(ingestPastedText(text));
     }
     docsToAnalyze.push(...stagedFiles.map(f => ({ id: f.id, title: f.title, text: f.text })));
-    
-    if (docsToAnalyze.length === 0) return;
 
+    if (docsToAnalyze.length === 0 || submitting) return;
+
+    setSubmitting(true);
     try {
       await analyze(docsToAnalyze);
-      // 분석 성공 시 입력 초기화
-      setStagedFiles([]);
-      setText('');
+      // 분석 성공 시에만 입력 초기화 — 모델 로딩·분석이 실패하면 입력을 남겨 다시 시도할 수 있게 한다
+      if (useCorpusStore.getState().error === null) {
+        setStagedFiles([]);
+        setText('');
+      }
     } catch {
       // 에러는 스토어 내부에서 핸들링됨
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -170,13 +177,15 @@ export function CorpusInput() {
           type="button"
           className="primary"
           onClick={() => void handleAnalyzeClick()}
-          disabled={analyzing || !hasInput}
+          disabled={analyzing || submitting || !hasInput}
         >
           {analyzing
             ? `분석 중 ${Math.round(analysisProgress * 100)}%`
-            : stagedFiles.length > 0
-            ? `분석하기 (파일 ${stagedFiles.length}개)`
-            : '분석하기'}
+            : submitting && modelState !== 'ready'
+              ? '엔진 준비 중…'
+              : stagedFiles.length > 0
+                ? `분석하기 (파일 ${stagedFiles.length}개)`
+                : '분석하기'}
         </button>
         <label className="file-label">
           파일 선택 (.txt .docx .hwpx .pdf)

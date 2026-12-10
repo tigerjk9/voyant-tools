@@ -2,6 +2,7 @@ import { buildProject, parseProject, type GeulnunProject } from './projectFile';
 import {
   decodeShareHash,
   encodeShareHash,
+  hasShareHash,
   MAX_COMPRESSED_LENGTH,
   SAFE_COMPRESSED_LENGTH,
 } from './urlShare';
@@ -81,5 +82,15 @@ describe('urlShare (4-1 ②) — 압축 출력 길이 3단계', () => {
     expect(decodeShareHash('')).toBeNull();
     expect(decodeShareHash('#other')).toBeNull();
     expect(decodeShareHash('#d=@@@손상@@@')).toBeNull();
+  });
+
+  it('잘린 링크는 공유 링크로 인식하되 복원은 실패한다 — 안내 배너 판정 근거', () => {
+    const link = encodeShareHash(project('공유 링크가 메신저에서 잘리는 경우를 흉내 낸다.'));
+    if (link.kind === 'too-long') throw new Error('짧은 원문이어야 한다');
+    const truncated = link.hash.slice(0, Math.floor(link.hash.length / 2));
+    expect(hasShareHash(truncated)).toBe(true);
+    expect(decodeShareHash(truncated)).toBeNull();
+    expect(hasShareHash('#other')).toBe(false);
+    expect(hasShareHash('')).toBe(false);
   });
 });
